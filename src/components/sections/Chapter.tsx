@@ -1,6 +1,7 @@
-import type { ChapterData, Paragraph } from '@/data/chapters';
+import type { ChapterData, Paragraph, Provenance } from '@/data/chapters';
 import { SectionMarker } from '../ui/SectionMarker';
 import { PageMarker } from '../ui/PageMarker';
+import { ReviewNote } from '../ui/ReviewNote';
 
 // ---------------------------------------------------------------------------
 // Segment types — a chapter's paragraphs split into strict section boundaries
@@ -146,13 +147,15 @@ export function Chapter({ chapter }: ChapterProps) {
                   </div>
                 )}
                 {seg.paragraphs.map((p, j) => (
-                  <p
-                    key={j}
-                    className="reading-measure font-serif mb-7"
-                    style={{ fontSize: '1.25rem', lineHeight: 1.7 }}
-                  >
-                    {(p as { content: string }).content}
-                  </p>
+                  <div key={j}>
+                    <ReviewNote provenance={(p as { provenance?: Provenance }).provenance} />
+                    <p
+                      className="reading-measure font-serif mb-7"
+                      style={{ fontSize: '1.25rem', lineHeight: 1.7 }}
+                    >
+                      {(p as { content: string }).content}
+                    </p>
+                  </div>
                 ))}
               </div>
             </section>
@@ -216,6 +219,7 @@ export function Chapter({ chapter }: ChapterProps) {
             kind: 'pullquote';
             content: string;
             attribution?: string;
+            provenance?: Provenance;
           };
           return (
             <section
@@ -264,6 +268,7 @@ export function Chapter({ chapter }: ChapterProps) {
                     </cite>
                   )}
                 </blockquote>
+                <ReviewNote provenance={p.provenance} />
               </div>
             </section>
           );
