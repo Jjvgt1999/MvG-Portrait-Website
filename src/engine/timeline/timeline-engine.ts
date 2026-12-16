@@ -9,6 +9,7 @@ import { PageTickLayer } from './layers/page-tick-layer';
 import { ActiveSegmentLayer } from './layers/active-segment-layer';
 import { PlayheadLayer } from './layers/playhead-layer';
 import { LabelLayer } from './layers/label-layer';
+import { DESKTOP_TIMELINE_MIN_WIDTH } from '../breakpoints';
 
 export type TimelineRefs = {
   svg: SVGSVGElement | null;
@@ -92,8 +93,7 @@ export class TimelineEngine {
     if (this.engine.state.zoomMode === 'entering' || this.engine.state.zoomMode === 'exiting') {
       return;
     }
-    // Ignore touch on narrow viewports
-    if (e.pointerType === 'touch' && window.innerWidth < 768) return;
+    if (window.innerWidth < DESKTOP_TIMELINE_MIN_WIDTH) return;
 
     if (!this.engine.startScrubbing()) return;
     this.pointerActive = true;

@@ -4,10 +4,10 @@
 
 @layer base {
   :root {
-    --color-paper: #f5f1e8;
+    --color-paper: #e2e2e2;
     --color-ink: #1a1a1a;
     --color-dust: #7a7a7a;
-    --color-editorial: #1d6fe5;
+    --color-editorial: #dc0000;
     --color-polaroid: #fdfcf7;
 
     /* engine-written */
@@ -19,38 +19,92 @@
     --label-scale: 1;
     --viewport-h: 100vh;
 
-    /* header system — boundary-driven, engine-written per tick */
+    /* header system — native scene-owned shield prototype */
     --safe-top: env(safe-area-inset-top, 0px);
     --header-height: 48px;
     --header-total-height: calc(var(--safe-top) + var(--header-height));
 
-    --header-top-surface-bg: #f5f1e8;
-    --header-bottom-surface-bg: #f5f1e8;
-    --header-top-fg: #1a1a1a;
-    --header-bottom-fg: #f5f1e8;
-    --header-top-chapter: #1d6fe5;
-    --header-bottom-chapter: #7cb4ff;
-    --header-boundary-px-global: 48px;
-    --header-boundary-px-local: 48px;
+    /* Header overlap is handled by scene-owned sticky shields, not by
+       per-scene padding. This alias is kept for reference only; it has
+       no active consumers. */
+    --header-reserve-top: var(--header-total-height);
 
-    --header-z-occluder: 40;
+    /* Animated surface vars — engine-written per rAF on
+       document.documentElement and consumed by #surface-bg (Layer 1).
+       Fallbacks below match paper surface so first paint is correct
+       before the engine tick runs. */
+    --surface-top: #e2e2e2;
+    --surface-bottom: #e2e2e2;
+    --surface-boundary-px: 0px;
+    --timeline-content-reserve: clamp(17rem, 24vw, 20rem);
+    --timeline-safe-centered-width: calc(100vw - 2 * var(--timeline-content-reserve));
+
     --header-z-ui: 50;
     --header-horizontal-padding: 14px;
+
+    /* Geometry contract — mirrored from HEADER_GEOMETRY on init (engine writes
+       final values). Literal defaults must match so first paint is correct. */
+    --menu-button-size-px: 44px;
+    --menu-icon-top-px: 16px;
+    --menu-icon-height-px: 16px;
+    --menu-icon-viewbox-w-px: 20px;
+    --menu-icon-viewbox-h-px: 16px;
+
+    /* Menu icon mask — filled rects for stable sub-pixel edges */
+    --menu-icon-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 16'%3E%3Crect x='0' y='0.25' width='20' height='1.5' fill='white'/%3E%3Crect x='0' y='7.25' width='20' height='1.5' fill='white'/%3E%3Crect x='0' y='14.25' width='20' height='1.5' fill='white'/%3E%3C/svg%3E");
 
     color-scheme: light;
   }
 
   html,
   body {
-    @apply bg-paper text-ink font-serif antialiased;
+    @apply text-ink font-serif antialiased;
     margin: 0;
     padding: 0;
+    touch-action: manipulation;
   }
 
+  /* html keeps an opaque paper canvas as fallback in case #surface-bg
+     fails to load (network issue, JS error, pre-engine first paint on
+     a slow device). */
+  html {
+    @apply bg-paper;
+  }
+
+  /* body must be transparent so #surface-bg (z-index: -1) is visible
+     behind content. An opaque body background paints itself above
+     negative-z-index children within its own stacking context. */
   body {
+    background: transparent;
     overscroll-behavior: none;
     /* prevent accidental horizontal scroll during zoom transform */
     overflow-x: hidden;
+  }
+
+  /* Scene-based scroll snap — mandatory with per-boundary snap-align.
+     Quote/media sections keep the one-scene paging feel; long flow sections
+     preserve native reading momentum.
+
+     Mobile touch (pointer: coarse + narrow): the engine's GestureController
+     can set `data-paging-mode='custom'` on <html> and own paging in JS.
+     Apple touch devices stay on the native CSS-snap path by default.
+     Desktop (mouse / trackpad): no gesture-end signal is available, so
+     native CSS snap stays authoritative.
+     Disabled during scrub and zoom (engine sets data attrs) and when
+     reduced-motion is requested. */
+  html:not([data-paging-mode='custom']) {
+    scroll-snap-type: y mandatory;
+  }
+  html[data-zoom-mode='entering'],
+  html[data-zoom-mode='zoomed'],
+  html[data-zoom-mode='exiting'],
+  html[data-scrubbing='true'] {
+    scroll-snap-type: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-snap-type: none;
+    }
   }
 
   img {
@@ -92,6 +146,20 @@
 .zoom-content {
   /* canonical document flow; measured by engine */
   position: relative;
+  transition:
+    opacity 620ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-navigation-transition='timeline'] .zoom-content {
+  opacity: 0.22;
+  filter: blur(14px) saturate(0.82);
+  will-change: opacity, filter;
+  pointer-events: none;
+}
+
+html[data-reduced-motion='true'] .zoom-content {
+  transition: none;
 }
 
 /* ==================================================================
@@ -99,18 +167,25 @@
  * ================================================================== */
 .hero {
   position: relative;
-  background: var(--color-paper);
+  /* background comes from .bg-section-paper */
   height: 100vh;
-  height: 100svh;
-  height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 100lvh;
 }
 
-.hero-polaroid {
+.polaroid.hero-polaroid {
   width: clamp(220px, 26vw, 380px);
-  transform: translateY(calc(var(--scroll-y, 0) * -0.15px)) rotate(-2deg);
+  background: transparent;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  transform: translateY(calc(var(--scroll-y, 0) * -0.15px));
+}
+
+.polaroid.hero-polaroid img {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
 }
 
 html[data-scroll-direction='up'] .hero-polaroid,
@@ -124,12 +199,12 @@ html[data-scroll-direction='idle'] .hero-polaroid {
 
 @media (max-width: 767px) {
   .hero-polaroid {
-    transform: rotate(-2deg);
+    transform: none;
   }
 }
 
 html[data-reduced-motion='true'] .hero-polaroid {
-  transform: rotate(-2deg);
+  transform: none;
 }
 
 /* ==================================================================
@@ -138,7 +213,7 @@ html[data-reduced-motion='true'] .hero-polaroid {
 .polaroid {
   background: var(--color-polaroid);
   padding: 1rem 1rem 3.5rem 1rem;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25), 0 4px 10px rgba(0, 0, 0, 0.12);
+  box-shadow: none;
   display: inline-block;
   position: relative;
 }
@@ -165,13 +240,58 @@ html[data-reduced-motion='true'] .hero-polaroid {
  * Sticky full-bleed image
  * ================================================================== */
 /* ==================================================================
- * Image-break section — dark section with a centered, moderately-sized
- * image and an optional caption. NOT full-bleed, NOT sticky.
+ * Scene system — every section fills at least one viewport.
+ *
+ * Each scene fills at least the largest viewport (min-height: 100lvh) so
+ * no two scenes are visible at rest AND snap geometry doesn't drift with
+ * iOS URL-bar show/hide.
+ *
+ * Quote/media scenes keep the hard editorial paging behavior.
+ * Flow/text scenes intentionally use a softer reading contract: they remain
+ * snap-aligned at their entry point, but they do not force-stop native iOS
+ * momentum inside longer text. This matches the measured reference behavior
+ * for long-form reading sections.
+ * ================================================================== */
+[data-scene-type] {
+  min-height: 100vh;   /* fallback for browsers without dynamic viewport units */
+  min-height: 100lvh;  /* largest viewport — stable against iOS URL-bar toggles */
+  /* No per-scene padding-top for the mobile header — that approach was
+     measured insufficient during active scroll. Header overlap is
+     masked by scene-owned sticky shields in the mobile Option-B prototype. */
+}
+
+/* Snap alignment only applies when CSS owns paging. When the JS
+   GestureController owns a mobile-touch path, CSS snap-align is gated off so
+   browser snap does not layer over the programmatic settle. */
+html:not([data-paging-mode='custom']) [data-scene-type] {
+  scroll-snap-align: start;
+}
+
+html:not([data-paging-mode='custom']) [data-scene-type='quote'],
+html:not([data-paging-mode='custom']) [data-scene-type='media'] {
+  scroll-snap-stop: always;
+}
+
+html:not([data-paging-mode='custom']) [data-scene-type='flow'] {
+  scroll-snap-stop: normal;
+}
+
+/* iPhone Safari can briefly rest inside short 100lvh snap areas while the
+   visible viewport is closer to 100svh. Keep the layout height stable, but
+   shrink only the snap area for fixed-size scenes by the toolbar delta. */
+@supports (height: 100svh) and (height: 100lvh) {
+  html:not([data-paging-mode='custom']) [data-scene-type='quote'],
+  html:not([data-paging-mode='custom']) [data-scene-type='media'] {
+    scroll-margin-bottom: calc(100svh - 100lvh);
+  }
+}
+
+/* ==================================================================
+ * Image-break section (media scene) — dark section with a centered,
+ * contained image. Three-layer stage: Scene-Root → Frame → Photo.
  * ================================================================== */
 .image-break-section {
-  /* Must be display:block (not flex) so the ::before sticky strip works
-     on mobile. Centering is handled by .image-break-inner instead. */
-  padding: clamp(4rem, 10vh, 8rem) 0;
+  box-sizing: border-box;
 }
 
 .image-break-inner {
@@ -179,16 +299,27 @@ html[data-reduced-motion='true'] .hero-polaroid {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: min(80vw, 28rem);
-  margin: 0 auto;
-  padding: 0 1.5rem;
+  max-width: min(90vw, 56rem);
+}
+
+@media (min-width: 1024px) {
+  .image-break-inner {
+    max-width: min(90vw, 56rem, var(--timeline-safe-centered-width));
+  }
 }
 
 .image-break-photo {
   width: 100%;
   height: auto;
+  max-height: calc(100svh - 2 * clamp(4rem, 10vh, 8rem));
   display: block;
-  object-fit: cover;
+  object-fit: contain;
+}
+
+@media (max-width: 767px) {
+  .image-break-inner {
+    max-width: 92vw;
+  }
 }
 
 .image-break-caption {
@@ -200,6 +331,61 @@ html[data-reduced-motion='true'] .hero-polaroid {
   text-align: center;
   margin-top: 1.25rem;
   letter-spacing: 0.01em;
+}
+
+/* ==================================================================
+ * Quote section (quote scene) — dark fullscreen section with
+ * centered pullquote. min-height from [data-scene-type] base rule.
+ * ================================================================== */
+.scene-header-shield {
+  display: none;
+}
+
+.scene-content {
+  position: relative;
+  z-index: 1;
+}
+
+.scene-content--center {
+  min-height: 100vh;
+  min-height: 100lvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.scene-content--media {
+  padding: clamp(4rem, 10vh, 8rem) 0;
+}
+
+.scene-content--quote {
+  padding-block: clamp(6rem, 12vh, 12rem);
+}
+
+@media (min-width: 1024px) {
+  .quote-measure {
+    max-width: min(44rem, var(--timeline-safe-centered-width));
+  }
+}
+
+@media (max-width: 1023px) {
+  .scene-header-shield {
+    --scene-header-shield-extra: 10px;
+    --scene-header-shield-height: calc(var(--header-total-height) + var(--scene-header-shield-extra));
+
+    display: block;
+    position: sticky;
+    top: 0;
+    height: var(--scene-header-shield-height);
+    margin-bottom: calc(-1 * var(--scene-header-shield-height));
+    background: inherit;
+    pointer-events: none;
+    z-index: 30;
+    contain: paint;
+  }
 }
 
 /* ==================================================================
@@ -382,7 +568,7 @@ html[data-chapter-bg='ink'] .timeline-chapter-tick {
 .timeline-chapter-labels li {
   font-family: 'EB Garamond', Georgia, serif;
   font-style: italic;
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   color: var(--color-dust);
 }
 
@@ -393,7 +579,7 @@ html[data-chapter-bg='ink'] .timeline-chapter-tick {
 
 html[data-timeline-mode='expanded'] .timeline-chapter-labels li,
 html[data-timeline-mode='expanding'] .timeline-chapter-labels li {
-  font-size: 1rem;
+  font-size: 1.15rem;
 }
 
 .timeline-chapter-labels .label-year {
@@ -403,7 +589,7 @@ html[data-timeline-mode='expanding'] .timeline-chapter-labels li {
 
 .timeline-chapter-labels .label-title {
   display: block;
-  font-size: 0.7em;
+  font-size: 0.78em;
   font-style: normal;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -429,7 +615,7 @@ html[data-zoom-mode='zoomed'] .timeline-page-labels {
 
 .timeline-page-labels li {
   font-family: 'EB Garamond', Georgia, serif;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-style: italic;
   color: var(--color-dust);
 }
@@ -438,9 +624,9 @@ html[data-zoom-mode='zoomed'] .timeline-page-labels {
   color: var(--color-editorial);
 }
 
-/* On mobile: remove the timeline and desktop indicator entirely.
+/* On compact viewports: remove the timeline and desktop indicator entirely.
    Replaced by MobileHeader component. */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .timeline-nav { display: none !important; }
   .current-chapter-indicator { display: none !important; }
 }
@@ -497,7 +683,7 @@ html[data-zoom-mode='exiting'] .timeline-nav {
 /* Inverted contrast on dark sections */
 html[data-chapter-bg='ink'] .current-chapter-indicator .cci-label,
 html[data-chapter-bg='dust'] .current-chapter-indicator .cci-label {
-  color: #7cb4ff;
+  color: #ff4d4d;
 }
 html[data-chapter-bg='ink'] .current-chapter-indicator .cci-title,
 html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
@@ -505,54 +691,104 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
 }
 
 /* ==================================================================
- * Boundary-driven mobile header (< 768px only)
+ * Layer 1 — global surface layer. Fixed, viewport-filling background.
  *
- * Layer 2: #header-occluder — dual-surface, clipped at boundary
- * Layer 3: #site-header — transparent chrome, dual-color foreground layers
+ * Two stacked pseudo-elements split at --surface-boundary-px (viewport
+ * coordinates, engine-written per rAF on :root and inherited here).
+ * Moving height/top instead of a gradient stop keeps the compositor
+ * from rasterising a new gradient per frame — iOS-Safari rationale.
  *
- * Both layers clip at the same physical boundary line, mapped to each
- * layer's own coordinate space:
- *   --header-boundary-px-global  → occluder (full zone incl. safe area)
- *   --header-boundary-px-local   → foreground elements (header row only)
+ * Scene sections now carry their own opaque surface backgrounds for the
+ * scrollable content area. This layer remains as the viewport-level
+ * fallback/surface pipeline for first paint and debug instrumentation.
+ * Colors and split-position come from :root (inherited); this element
+ * holds no own vars.
+ * ================================================================== */
+#surface-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+#surface-bg::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--surface-boundary-px);
+  background: var(--surface-top);
+  pointer-events: none;
+  transition: none;
+  will-change: height, background-color;
+  contain: paint;
+}
+
+#surface-bg::after {
+  content: '';
+  position: absolute;
+  top: var(--surface-boundary-px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--surface-bottom);
+  pointer-events: none;
+  transition: none;
+  will-change: top, background-color;
+  contain: paint;
+}
+
+/* ==================================================================
+ * Layer 3 — native scene-owned surface shields in the header zone.
  *
- * NO transitions. All color changes are geometry-driven per frame.
+ * Role in the 4-layer architecture:
+ *   Layer 1  #surface-bg       global surface colour (z:-1)
+ *   Layer 2  content           scenes, scrolls natively (z:10)
+ *   Layer 3  .scene-header-shield masks content in header zone ← this
+ *   Layer 4  #site-header      UI glyphs + mix-blend-mode     (z:50)
+ *
+ * Option-B prototype: the old fixed #surface-shield is disabled on
+ * mobile. Each scene owns a sticky .scene-header-shield at its real
+ * top edge. The header boundary is therefore produced by native section
+ * scroll/composition, not by a JS-written fixed split.
+ * ================================================================== */
+#surface-shield {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-total-height);
+  z-index: 30;
+  pointer-events: none;
+}
+
+@media (max-width: 1023px) {
+  #surface-shield {
+    display: none;
+  }
+}
+
+/* ==================================================================
+ * Compact header (< 1024px only) — UI layer only.
+ *
+ * No own background, no stencil, no engine-written CSS vars. The
+ * header paints its UI (chapter text, menu icon) in pure white and
+ * uses mix-blend-mode: difference to invert against whatever native
+ * scene-owned shield shows beneath it — paper surface yields
+ * dark UI, ink surface yields light UI, automatically synchronous.
+ *
+ * isolation: isolate anchors the blend pass to this stacking context.
+ * No transform / translateZ / will-change: transform — those create
+ * a nested 3D compositor layer that corrupts the blend pass on iOS.
  * ================================================================== */
 
-/* Desktop: both layers hidden */
-#header-occluder,
+/* Desktop: hidden */
 #site-header { display: none; }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
 
-  /* ── Layer 2: Dual-surface occluder ── */
-  #header-occluder {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: var(--header-total-height);
-    z-index: var(--header-z-occluder);
-    pointer-events: none;
-    overflow: hidden;
-  }
-
-  .occluder-surface {
-    position: absolute;
-    inset: 0;
-  }
-
-  .occluder-top {
-    background: var(--header-top-surface-bg);
-    clip-path: inset(0 0 calc(var(--header-total-height) - var(--header-boundary-px-global)) 0);
-  }
-
-  .occluder-bottom {
-    background: var(--header-bottom-surface-bg);
-    clip-path: inset(var(--header-boundary-px-global) 0 0 0);
-  }
-
-  /* ── Layer 3: Transparent header chrome ── */
   #site-header {
     display: block;
     position: fixed;
@@ -564,13 +800,18 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
     z-index: var(--header-z-ui);
     background: transparent;
     pointer-events: none;
-    /* ZERO visible surface */
+    color: #fff;
+    mix-blend-mode: difference;
+    isolation: isolate;
+    contain: layout paint style;
   }
 
   .header-row {
     height: var(--header-height);
     display: grid;
-    grid-template-columns: 1fr 44px;
+    /* Mirror-spacer on the left so the 1fr middle column is row-centered. */
+    grid-template-columns:
+      var(--menu-button-size-px) 1fr var(--menu-button-size-px);
     align-items: center;
     padding: 0 var(--header-horizontal-padding);
     position: relative;
@@ -580,66 +821,27 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
     pointer-events: auto;
   }
 
-  /* ── Dual foreground layers (chapter + menu) ── */
-  .header-chapter-wrap,
-  .header-menu-wrap {
-    position: relative;
-    height: 100%;
-    display: flex;
-    align-items: center;
-  }
-
   .header-chapter-wrap {
-    justify-self: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  /* Top layer is position:relative to establish the wrapper's size.
-     Bottom layer is position:absolute, overlaid exactly on top. */
-  .header-layer-top {
-    position: relative;
+    grid-column: 2;
+    height: var(--header-height);
     display: flex;
-    align-items: center;
-  }
-
-  .header-layer-bottom {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-  }
-
-  .header-chapter-wrap .header-layer-top,
-  .header-chapter-wrap .header-layer-bottom {
-    justify-content: center;
-    text-align: center;
     flex-direction: column;
-  }
-
-  .header-menu-wrap .header-layer-top,
-  .header-menu-wrap .header-layer-bottom {
+    align-items: center;
     justify-content: center;
-  }
-
-  /* Top layer: visible above the boundary */
-  .header-layer-top {
-    clip-path: inset(0 0 calc(var(--header-height) - var(--header-boundary-px-local)) 0);
-  }
-
-  /* Bottom layer: visible below the boundary */
-  .header-layer-bottom {
-    clip-path: inset(var(--header-boundary-px-local) 0 0 0);
-  }
-
-  /* ── Chapter text styling ── */
-  .header-chapter-wrap {
-    opacity: 0;
-    transform: translateY(-3px);
-    transition: opacity 360ms ease-out, transform 360ms ease-out;
+    padding-top: 14px;
+    text-align: center;
+    overflow: hidden;
     pointer-events: none;
     font-family: 'EB Garamond', Georgia, serif;
     line-height: 1.15;
+    color: #fff;
+
+    /* Fade-in/out when entering past-hero state. */
+    opacity: 0;
+    transform: translateY(-3px);
+    transition-property: opacity, transform;
+    transition-duration: 360ms;
+    transition-timing-function: ease-out;
   }
 
   .header-chapter-wrap[data-visible='true'] {
@@ -647,22 +849,16 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
     transform: translateY(0);
   }
 
-  .chapter-top .header-chapter-label { color: var(--header-top-chapter); }
-  .chapter-bottom .header-chapter-label { color: var(--header-bottom-chapter); }
-
   .header-chapter-label {
     display: block;
     font-style: italic;
-    font-size: 0.85rem;
+    font-size: 1rem;
     letter-spacing: 0.01em;
   }
 
-  .chapter-top .header-chapter-title { color: var(--header-top-fg); }
-  .chapter-bottom .header-chapter-title { color: var(--header-bottom-fg); }
-
   .header-chapter-title {
     display: block;
-    font-size: 0.65rem;
+    font-size: 0.72rem;
     font-style: normal;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -670,23 +866,25 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
     margin-top: 0.1rem;
   }
 
-  /* ── Menu icon ── */
   .header-menu {
+    grid-column: 3;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: var(--menu-button-size-px);
+    height: var(--menu-button-size-px);
     background: transparent;
     border: 0;
     padding: 0;
     cursor: pointer;
+    color: #fff;
   }
 
-  .header-menu svg { display: block; }
-
-  .menu-top { color: var(--header-top-fg); }
-  .menu-bottom { color: var(--header-bottom-fg); }
+  .header-menu-icon {
+    display: block;
+    width: var(--menu-icon-viewbox-w-px);
+    height: var(--menu-icon-viewbox-h-px);
+  }
 }
 
 /* ==================================================================
@@ -698,6 +896,8 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
   z-index: 60;
   background: rgba(0, 0, 0, 0);
   pointer-events: none;
+  overscroll-behavior: contain;
+  touch-action: none;
   transition: background 350ms ease-out;
 }
 
@@ -719,6 +919,8 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
 }
@@ -923,9 +1125,52 @@ html[data-debug='true'] .debug-hairlines {
   border-top: 1px dotted rgba(122, 122, 122, 0.4);
 }
 
+/* ── Header stencil verification hairlines ──
+   Positioned entirely from HEADER_GEOMETRY-derived CSS vars. If any of the
+   three hairlines diverges from the real rendered split on-screen, the
+   stencil has drifted from the shared boundary contract. */
+.debug-header-hairlines {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-total-height);
+  z-index: 61;
+  pointer-events: none;
+  display: none;
+}
+
+html[data-debug='true'] .debug-header-hairlines {
+  display: block;
+}
+
+/* Surface boundary — magenta dashed. Viewport-scale position of the
+   current surface split, driven by #surface-bg. */
+.debug-zone-boundary {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--surface-boundary-px);
+  height: 0;
+  border-top: 1px dashed magenta;
+}
+
+/* Row top — green dotted. Where the header row begins (after safe-top). */
+.debug-row-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--safe-top);
+  height: 0;
+  border-top: 1px dotted lime;
+}
+
 /* ==================================================================
  * Hard editorial cuts for chapter backgrounds
  * ================================================================== */
+/* Scene backgrounds are opaque so the scrollable content surface moves with
+   its section. #surface-bg remains for first paint/fallback and the header
+   shield pipeline. */
 .bg-section-paper {
   background: var(--color-paper);
   color: var(--color-ink);
@@ -943,7 +1188,7 @@ html[data-debug='true'] .debug-hairlines {
 
 .bg-section-ink .editorial-headline,
 .bg-section-dust .editorial-headline {
-  color: #7cb4ff;
+  color: #ff4d4d;
 }
 
 .bg-section-ink .year-label,

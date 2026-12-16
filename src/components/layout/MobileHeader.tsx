@@ -1,25 +1,33 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useEngine } from '@/hooks/useEngine';
 import { chapters } from '@/data/chapters';
 import { scrollEngine } from '@/engine/scroll-engine';
 
 /**
- * Layer 3: Transparent header chrome with dual foreground layers.
+ * Mobile header chrome — UI only.
  *
- * Each visible element (chapter text, menu icon) renders two stacked
- * color versions — one for the top surface, one for the bottom surface.
- * Both are clipped at --header-boundary-px-local so the color split
- * aligns with the occluder's surface split.
- *
- * NO color transitions. The boundary moves with scroll geometry.
+ * Chapter text and menu icon paint in pure white. The header's own
+ * `mix-blend-mode: difference` inverts them against whatever color
+ * `#surface-bg` shows underneath, so they stay readable over both
+ * paper and ink surfaces automatically.
  */
 
-function MenuSVG() {
+/** Menu icon — inline SVG, fill inherits white from header.
+    mix-blend-mode: difference on #site-header inverts it against the
+    #surface-bg layer automatically. */
+function MenuIcon() {
   return (
-    <svg width="20" height="16" viewBox="0 0 20 16" fill="none" aria-hidden="true">
-      <line x1="0" y1="1" x2="20" y2="1" stroke="currentColor" strokeWidth="1.5" />
-      <line x1="0" y1="8" x2="20" y2="8" stroke="currentColor" strokeWidth="1.5" />
-      <line x1="0" y1="15" x2="20" y2="15" stroke="currentColor" strokeWidth="1.5" />
+    <svg
+      className="header-menu-icon"
+      width="20"
+      height="16"
+      viewBox="0 0 20 16"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <rect x="0" y="0.25" width="20" height="1.5" />
+      <rect x="0" y="7.25" width="20" height="1.5" />
+      <rect x="0" y="14.25" width="20" height="1.5" />
     </svg>
   );
 }
@@ -28,97 +36,58 @@ export function MobileHeader() {
   const activeId = useEngine((s) => s.activeChapterId);
   const pastHero = useEngine((s) => s.pastHero);
 
-  // --- Chapter cross-fade (360ms) ---
-  const [displayedId, setDisplayedId] = useState(activeId);
-  const [phase, setPhase] = useState<'visible' | 'fading-out'>('visible');
-  const fadeTimer = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (activeId === displayedId) return;
-    setPhase('fading-out');
-    if (fadeTimer.current !== null) clearTimeout(fadeTimer.current);
-    fadeTimer.current = window.setTimeout(() => {
-      setDisplayedId(activeId);
-      setPhase('visible');
-      fadeTimer.current = null;
-    }, 360);
-    return () => {
-      if (fadeTimer.current !== null) {
-        clearTimeout(fadeTimer.current);
-        fadeTimer.current = null;
-      }
-    };
-  }, [activeId, displayedId]);
-
   // --- TOC drawer state ---
   const [tocOpen, setTocOpen] = useState(false);
 
   const openToc = useCallback(() => {
     setTocOpen(true);
-    document.documentElement.style.overflow = 'hidden';
   }, []);
 
   const closeToc = useCallback(() => {
     setTocOpen(false);
-    document.documentElement.style.overflow = '';
   }, []);
 
   const handleChapterClick = useCallback(
     (id: string) => {
+      scrollEngine.scrollToChapter(id);
       closeToc();
-      requestAnimationFrame(() => {
-        scrollEngine.scrollToChapter(id);
-      });
     },
     [closeToc]
   );
 
-  const chapter = chapters.find((c) => c.id === displayedId);
-  const showChapterText = pastHero && phase === 'visible';
-
-  // Chapter text content (rendered twice — top layer + bottom layer)
+  // Chapter text content — updates instantly on activeId change. The CSS
+  // opacity transition on `data-visible` still handles the pastHero
+  // entry/exit; chapter-to-chapter swaps are immediate so the text never
+  // sits in a fade-out dead window during rapid scroll.
+  const chapter = chapters.find((c) => c.id === activeId);
+  const showChapterText = pastHero;
   const chapterLabel = chapter?.label || '';
   const chapterTitle = chapter?.title || '';
 
   return (
     <>
-      {/* Layer 3: transparent header chrome */}
+      {/* Layer B: transparent stencil chrome — single-instance foreground */}
       <header id="site-header">
         <div className="header-row">
-          {/* Chapter text — dual foreground layers */}
+          {/* Chapter text — single instance, painted by shared stencil gradient */}
           <div
             className="header-chapter-wrap"
             data-visible={showChapterText ? 'true' : 'false'}
           >
-            <span className="header-layer header-layer-top chapter-top">
-              {chapterLabel && (
-                <span className="header-chapter-label">{chapterLabel}</span>
-              )}
-              <span className="header-chapter-title">{chapterTitle}</span>
-            </span>
-            <span className="header-layer header-layer-bottom chapter-bottom">
-              {chapterLabel && (
-                <span className="header-chapter-label">{chapterLabel}</span>
-              )}
-              <span className="header-chapter-title">{chapterTitle}</span>
-            </span>
+            {chapterLabel && (
+              <span className="header-chapter-label">{chapterLabel}</span>
+            )}
+            <span className="header-chapter-title">{chapterTitle}</span>
           </div>
 
-          {/* Menu icon — dual foreground layers */}
+          {/* Menu icon — CSS mask stencil, shared foreground gradient */}
           <button
             className="header-menu"
             onClick={openToc}
             aria-label="Inhaltsverzeichnis"
             aria-expanded={tocOpen}
           >
-            <span className="header-menu-wrap">
-              <span className="header-layer header-layer-top menu-top">
-                <MenuSVG />
-              </span>
-              <span className="header-layer header-layer-bottom menu-bottom">
-                <MenuSVG />
-              </span>
-            </span>
+            <MenuIcon />
           </button>
         </div>
       </header>

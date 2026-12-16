@@ -1,4 +1,7 @@
 import { easeInOutCubic } from './easing';
+import { currentMaxScrollY } from './viewport';
+
+export type EasingFn = (t: number) => number;
 
 /**
  * Dedicated controller for programmatic scroll tweens.
@@ -13,17 +16,11 @@ export class ScrollController {
   private cancelled = false;
   private resolvePromise: ((value: boolean) => void) | null = null;
 
-  scrollToY(targetY: number, duration = 900): Promise<boolean> {
+  scrollToY(targetY: number, duration = 900, easing?: EasingFn): Promise<boolean> {
     this.cancel();
     this.cancelled = false;
     const startY = window.scrollY;
-    const clampedTarget = Math.max(
-      0,
-      Math.min(
-        targetY,
-        Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-      )
-    );
+    const clampedTarget = Math.max(0, Math.min(targetY, currentMaxScrollY()));
 
     if (duration <= 0) {
       window.scrollTo(0, clampedTarget);
@@ -33,6 +30,7 @@ export class ScrollController {
     return new Promise<boolean>((resolve) => {
       this.resolvePromise = resolve;
       const startTime = performance.now();
+      const easeFn = easing ?? easeInOutCubic;
 
       const tick = (now: number): void => {
         if (this.cancelled) {
@@ -42,7 +40,7 @@ export class ScrollController {
           return;
         }
         const t = Math.min(1, (now - startTime) / duration);
-        const eased = easeInOutCubic(t);
+        const eased = easeFn(t);
         window.scrollTo(0, startY + (clampedTarget - startY) * eased);
         if (t < 1) {
           this.rafId = requestAnimationFrame(tick);

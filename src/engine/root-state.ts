@@ -68,4 +68,12 @@ export const rootAttrs = {
   setHeaderTheme: (theme: 'dark-surface' | 'light-surface'): void => {
     root().dataset.headerTheme = theme;
   },
+  setScrubbing: (v: boolean): void => {
+    if (v) root().dataset.scrubbing = 'true';
+    else delete root().dataset.scrubbing;
+  },
+  setNavigationTransition: (kind: string | null): void => {
+    if (kind) root().dataset.navigationTransition = kind;
+    else delete root().dataset.navigationTransition;
+  },
 };

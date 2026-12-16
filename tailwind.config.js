@@ -4,10 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: '#f5f1e8',
+        paper: '#e2e2e2',
         ink: '#1a1a1a',
         dust: '#7a7a7a',
-        editorial: '#1d6fe5',
+        editorial: '#dc0000',
         polaroid: '#fdfcf7',
       },
       fontFamily: {

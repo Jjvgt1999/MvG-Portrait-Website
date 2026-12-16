@@ -2,6 +2,8 @@ import type { HeaderSurface } from './header-theme';
 
 export type ZoomMode = 'idle' | 'entering' | 'zoomed' | 'exiting';
 export type TimelineMode = 'collapsed' | 'expanding' | 'expanded' | 'contracting';
+export type SettleState = 'idle' | 'settling';
+export type SceneType = 'flow' | 'media' | 'quote';
 
 /** A measured region of the document with a known surface color.
  *  Independent from chapter geometry — includes image-break sub-sections. */
@@ -57,14 +59,16 @@ export type EngineState = {
   scrubbing: boolean;
   /** True when scrolled past the hero — gates the chapter indicator + reveal. */
   pastHero: boolean;
+  /** Settle controller state — single source of truth. */
+  settleState: SettleState;
+  /** Last scroll direction at handoff time, used by settle targeting. */
+  lastScrollDirection: 'up' | 'down' | 'idle';
   /** True for ~1500ms after any user scroll event. */
   scrollActive: boolean;
   /** True while the pointer is in the right ~10% of the viewport. */
   hoveringRightEdge: boolean;
   /** Derived: pastHero && (scrollActive || hoveringRightEdge || zoomMode !== 'idle') */
   timelineReveal: boolean;
-  /** Surface color behind the header area (probed at header bottom edge). */
-  headerSurface: HeaderSurface;
   debug: boolean;
 };
 
@@ -79,6 +83,39 @@ export type TimelineFrameState = {
   timelineMode: TimelineMode;
   activeChapterId: string;
   activePageId: string;
+};
+
+/** Measured scene geometry for the settle system. */
+export type SceneGeometry = {
+  id: string;
+  type: SceneType;
+  chapterId: string;
+  pageId: string;
+  surface: HeaderSurface;
+  /** Document-px: top edge of the scene element. */
+  top: number;
+  /** Document-px: bottom edge of the scene element. */
+  bottom: number;
+  /** Document-px: first stable scroll position for this scene. */
+  stableStart: number;
+  /** Document-px: last stable scroll position (bottom - viewportH, clamped). */
+  stableEnd: number;
+  /** Ordinal position in the flat scene list (0-based). */
+  index: number;
+};
+
+/** A run of consecutive same-surface scenes, used for settle targeting.
+ *  Settle only fires at group boundaries (surface transitions). */
+export type SurfaceGroup = {
+  surface: HeaderSurface;
+  /** Document-px: top of the first scene in this group. */
+  top: number;
+  /** Document-px: bottom of the last scene in this group. */
+  bottom: number;
+  stableStart: number;
+  stableEnd: number;
+  firstSceneIndex: number;
+  lastSceneIndex: number;
 };
 
 export type InvalidationReason =

@@ -5,12 +5,11 @@ import { TimelineNav, useTimelineRefs } from '@/components/layout/TimelineNav';
 import { BlockerLayer } from '@/components/layout/BlockerLayer';
 import { TransitionOverlay } from '@/components/layout/TransitionOverlay';
 import { CurrentChapterIndicator } from '@/components/layout/CurrentChapterIndicator';
-import { MobileHeaderOccluder } from '@/components/layout/MobileHeaderOccluder';
 import { MobileHeader } from '@/components/layout/MobileHeader';
 import { Hero } from '@/components/sections/Hero';
 import { OpeningQuote } from '@/components/sections/OpeningQuote';
 import { Chapter } from '@/components/sections/Chapter';
-import { chapters, CHAPTER_BG } from '@/data/chapters';
+import { chapters } from '@/data/chapters';
 
 export default function App() {
   const zoomStageRef = useRef<HTMLDivElement>(null);
@@ -60,16 +59,9 @@ export default function App() {
             text={openingQuoteText.content}
             attribution={openingQuoteText.attribution}
           />
-          <Chapter
-            chapter={introChapter}
-            background={CHAPTER_BG.intro}
-          />
+          <Chapter chapter={introChapter} />
           {bodyChapters.map((c) => (
-            <Chapter
-              key={c.id}
-              chapter={c}
-              background={CHAPTER_BG[c.id] ?? 'paper'}
-            />
+            <Chapter key={c.id} chapter={c} />
           ))}
         </div>
       </ZoomStage>
@@ -77,7 +69,6 @@ export default function App() {
       <BlockerLayer />
       <CurrentChapterIndicator />
       <TimelineNav refs={timelineRefs} />
-      <MobileHeaderOccluder />
       <MobileHeader />
     </>
   );

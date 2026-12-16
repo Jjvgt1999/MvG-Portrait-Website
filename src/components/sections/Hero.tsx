@@ -2,7 +2,12 @@ import { Polaroid } from '../ui/Polaroid';
 
 export function Hero() {
   return (
-    <section className="hero bg-section-paper" data-surface="paper">
+    <section
+      className="hero bg-section-paper"
+      data-surface="paper"
+      data-scene-type="quote"
+    >
+      <div className="scene-header-shield" aria-hidden="true" />
       <div
         style={{
           position: 'absolute',
@@ -16,9 +21,8 @@ export function Hero() {
         }}
       >
         <Polaroid
-          src="https://placehold.co/800x1000/d4cfc0/3a3a3a?text=MvG"
-          alt="Portrait of Meinhard von Gerkan"
-          caption="Meinhard von Gerkan, circa 1970"
+          src="/images/portrait/hero-mvg-portrait-v2.jpeg"
+          alt="Portrait von Meinhard von Gerkan"
           rotation={-2}
           width={800}
           height={1000}
@@ -35,7 +39,7 @@ export function Hero() {
               letterSpacing: '-0.005em',
             }}
           >
-            Make Something Lasting
+            Vielfalt in der Einheit
           </h1>
           <p
             className="font-serif italic text-dust"
@@ -44,7 +48,7 @@ export function Hero() {
               marginTop: '0.5rem',
             }}
           >
-            Meinhard von Gerkan in his own words
+            Meinhard von Gerkan
           </p>
         </div>
       </div>

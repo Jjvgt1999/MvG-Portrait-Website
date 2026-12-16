@@ -4,7 +4,8 @@ import {
   transitionTimelineMode,
 } from './transitions';
 import { rootAttrs } from './root-state';
-import { getViewportH } from './viewport';
+import { getViewportH, currentMaxScrollY } from './viewport';
+import { DESKTOP_TIMELINE_MIN_WIDTH } from './breakpoints';
 
 /**
  * Internal phase machine for zoom enter/exit.
@@ -54,7 +55,7 @@ export class ZoomController {
   // ============================================================
   enter(): void {
     if (this.engine.state.zoomMode !== 'idle') return;
-    if (window.innerWidth < 768) return;
+    if (window.innerWidth < DESKTOP_TIMELINE_MIN_WIDTH) return;
 
     const reducedMotion = this.engine.state.prefersReducedMotion;
 
@@ -182,14 +183,13 @@ export class ZoomController {
 
   private performExitPhase1(): void {
     // Phase 1: silent pre-scroll to target (ZoomStage is fixed, no visual change)
-    const clampedTarget = Math.max(
-      0,
-      Math.min(
-        this.exitTargetY,
-        Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-      )
-    );
+    const clampedTarget = Math.max(0, Math.min(this.exitTargetY, currentMaxScrollY()));
+    // Tag the jump as a 'zoom-exit' programmatic scroll so gesture / velocity
+    // sampling does not pick it up. The scroll event arrives asynchronously
+    // after scrollTo(), so close the session on the next animation frame.
+    const prog = this.engine.beginProgrammatic('zoom-exit');
     window.scrollTo(0, clampedTarget);
+    requestAnimationFrame(() => prog.end());
     this.exitTargetY = clampedTarget;
 
     // Update transform translate to land at target on exit
