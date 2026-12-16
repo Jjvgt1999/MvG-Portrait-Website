@@ -4,6 +4,11 @@
 
 @layer base {
   :root {
+    /* Hausschrift (Rotis-Anmutung, nah an gmp-CI): Rosario, SIL OFL, selbst
+       gehostet via @fontsource-variable/rosario. Für eine lizenzierte Rotis
+       Sans Serif nur hier und den Import in main.tsx tauschen. */
+    --font-brand: 'Rosario Variable', 'Rosario', system-ui, sans-serif;
+
     --color-paper: #e2e2e2;
     --color-ink: #1a1a1a;
     --color-dust: #7a7a7a;
@@ -59,6 +64,8 @@
   html,
   body {
     @apply text-ink font-serif antialiased;
+    /* Versalziffern wie bei Rotis (Rosario hat sonst Mediävalziffern) */
+    font-variant-numeric: lining-nums;
     margin: 0;
     padding: 0;
     touch-action: manipulation;
@@ -230,7 +237,7 @@ html[data-reduced-motion='true'] .hero-polaroid {
   left: 1rem;
   right: 1rem;
   text-align: center;
-  font-family: 'EB Garamond', Georgia, serif;
+  font-family: var(--font-brand);
   font-style: italic;
   font-size: 0.9rem;
   color: var(--color-dust);
@@ -323,7 +330,7 @@ html:not([data-paging-mode='custom']) [data-scene-type='flow'] {
 }
 
 .image-break-caption {
-  font-family: 'EB Garamond', Georgia, serif;
+  font-family: var(--font-brand);
   font-style: italic;
   font-size: clamp(0.9rem, 2.5vw, 1.15rem);
   color: var(--color-paper);
@@ -566,7 +573,7 @@ html[data-chapter-bg='ink'] .timeline-chapter-tick {
 }
 
 .timeline-chapter-labels li {
-  font-family: 'EB Garamond', Georgia, serif;
+  font-family: var(--font-brand);
   font-style: italic;
   font-size: 0.95rem;
   color: var(--color-dust);
@@ -614,7 +621,7 @@ html[data-zoom-mode='zoomed'] .timeline-page-labels {
 }
 
 .timeline-page-labels li {
-  font-family: 'EB Garamond', Georgia, serif;
+  font-family: var(--font-brand);
   font-size: 0.95rem;
   font-style: italic;
   color: var(--color-dust);
@@ -652,7 +659,7 @@ html[data-zoom-mode='exiting'] .timeline-nav {
   opacity: 0;
   transform: translateY(-4px);
   transition: opacity 360ms ease-out, transform 360ms ease-out;
-  font-family: 'EB Garamond', Georgia, serif;
+  font-family: var(--font-brand);
   line-height: 1.2;
   max-width: 14rem;
 }
@@ -832,7 +839,7 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
     text-align: center;
     overflow: hidden;
     pointer-events: none;
-    font-family: 'EB Garamond', Georgia, serif;
+    font-family: var(--font-brand);
     line-height: 1.15;
     color: #fff;
 
@@ -938,7 +945,7 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
 }
 
 .mobile-toc-title {
-  font-family: 'EB Garamond', Georgia, serif;
+  font-family: var(--font-brand);
   font-size: 1.1rem;
   font-style: italic;
   color: var(--color-ink);
@@ -971,7 +978,7 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
   border: none;
   cursor: pointer;
   padding: 0.65rem 1.25rem;
-  font-family: 'EB Garamond', Georgia, serif;
+  font-family: var(--font-brand);
   transition: background 0.2s ease-out;
 }
 
@@ -1054,7 +1061,7 @@ html[data-zoom-mode='zoomed'] .blocker-layer {
   z-index: 60;
   background: rgba(26, 26, 26, 0.85);
   color: #f5f1e8;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-brand);
   font-size: 0.75rem;
   padding: 0.75rem 1rem;
   border-radius: 0.375rem;
@@ -1108,7 +1115,7 @@ html[data-debug='true'] .debug-hairlines {
   position: absolute;
   left: 1rem;
   top: -0.85rem;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-brand);
   font-size: 0.625rem;
   color: var(--color-editorial);
   background: var(--color-paper);

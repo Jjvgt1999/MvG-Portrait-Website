@@ -11,8 +11,10 @@ export default {
         polaroid: '#fdfcf7',
       },
       fontFamily: {
-        serif: ['"EB Garamond"', 'Georgia', 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        // Eine Hausschrift für alles, definiert als --font-brand in index.css.
+        // font-serif bleibt als Alias, damit bestehende Klassen gleich bleiben.
+        serif: ['var(--font-brand)'],
+        sans: ['var(--font-brand)'],
       },
       fontSize: {
         display: ['clamp(3rem, 8vw, 7rem)', { lineHeight: '1.05', letterSpacing: '-0.02em' }],
