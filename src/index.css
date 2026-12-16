@@ -903,14 +903,22 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
   z-index: 60;
   background: rgba(0, 0, 0, 0);
   pointer-events: none;
+  /* The closed drawer sits off-screen to the right (translateX(100%)).
+     Without clipping, iOS Safari counts it as page width on orientation
+     change and the page no longer fits the window after landscape ->
+     portrait. Clip it, and hide it entirely once the slide-out is done. */
+  overflow: hidden;
+  visibility: hidden;
+  transition: background 350ms ease-out, visibility 0s linear 380ms;
   overscroll-behavior: contain;
   touch-action: none;
-  transition: background 350ms ease-out;
 }
 
 .mobile-toc-overlay[data-open='true'] {
   background: rgba(0, 0, 0, 0.45);
   pointer-events: auto;
+  visibility: visible;
+  transition: background 350ms ease-out, visibility 0s linear 0s;
 }
 
 .mobile-toc-drawer {
