@@ -14,7 +14,7 @@ export function OpeningQuote({ text, attribution }: OpeningQuoteProps) {
       data-scene-type="quote"
     >
       <div className="scene-header-shield" aria-hidden="true" />
-      <SectionMarker id="opening-quote" label="" title="Opening Quote" />
+      <SectionMarker id="opening-quote" label="" title="Eröffnungszitat" />
       <div className="scene-content scene-content--center scene-content--quote">
         <PageMarker id="opening-quote-main" chapterId="opening-quote" title="" />
         <blockquote
