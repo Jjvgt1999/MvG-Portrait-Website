@@ -124,7 +124,7 @@ export function TimelineNav({ refs }: TimelineNavProps) {
   const viewBox = useMemo(() => `0 0 60 ${TRACK_VIEWBOX_HEIGHT}`, []);
 
   return (
-    <nav className="timeline-nav" aria-label="Chapter timeline">
+    <nav className="timeline-nav" aria-label="Zeitleiste der Kapitel">
       <div className="timeline-nav-inner">
         <div className="timeline-svg-wrap">
           <svg

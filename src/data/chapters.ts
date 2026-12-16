@@ -82,7 +82,7 @@ export const chapters: ChapterData[] = [
   {
     id: 'opening-quote',
     label: '',
-    title: 'Opening Quote',
+    title: 'Eröffnungszitat',
     pages: [
       {
         id: 'opening-quote-main',
@@ -103,27 +103,27 @@ export const chapters: ChapterData[] = [
   {
     id: 'origins',
     label: '1935–1965',
-    title: 'Origins',
-    intro: 'A childhood ended by history, a path discovered in its aftermath.',
+    title: 'Herkunft',
+    intro: 'Eine Kindheit, die von der Geschichte beendet wurde, und ein Weg, der danach begann.',
     pages: [
       {
         id: 'riga',
         title: 'Riga',
-        paragraphs: [text(2), polaroid('Riga 1938', 'Von Gerkan family home in Riga', -1.5), text(3)],
+        paragraphs: [text(2), polaroid('Riga 1938', 'Elternhaus der Familie von Gerkan in Riga', -1.5), text(3)],
       },
       {
         id: 'flight',
-        title: 'Flight and War Years',
-        paragraphs: [text(0), fullBleed('Hamburg after the war, 1946', 'Hamburg, 1946'), text(1)],
+        title: 'Flucht und Kriegsjahre',
+        paragraphs: [text(0), fullBleed('Hamburg nach dem Krieg, 1946', 'Hamburg, 1946'), text(1)],
       },
       {
         id: 'braunschweig-studies',
-        title: 'Studies in Braunschweig',
-        paragraphs: [text(4), polaroid('Braunschweig 1962', 'Von Gerkan at TU Braunschweig', 2), text(5)],
+        title: 'Studium in Braunschweig',
+        paragraphs: [text(4), polaroid('Braunschweig 1962', 'Von Gerkan an der TU Braunschweig', 2), text(5)],
       },
       {
         id: 'partnership',
-        title: 'The Partnership with Volkwin Marg',
+        title: 'Die Partnerschaft mit Volkwin Marg',
         paragraphs: [text(1), text(3), quote()],
       },
     ],
@@ -133,18 +133,18 @@ export const chapters: ChapterData[] = [
   {
     id: 'simplicity',
     label: '1965–1974',
-    title: 'Simplicity',
-    intro: 'Two young architects, one airport, and an idea reduced to its essence.',
+    title: 'Einfachheit',
+    intro: 'Zwei junge Architekten, ein Flughafen und eine Idee, aufs Wesentliche reduziert.',
     pages: [
       {
         id: 'tegel-competition',
-        title: 'The Tegel Competition',
-        paragraphs: [text(0), polaroid('Tegel Model 1965', 'Tegel hexagon model', -2.5), text(2)],
+        title: 'Der Wettbewerb für Tegel',
+        paragraphs: [text(0), polaroid('Tegel Modell 1965', 'Modell des Tegeler Sechsecks', -2.5), text(2)],
       },
       {
         id: 'tegel-airport',
-        title: 'Berlin-Tegel Airport',
-        paragraphs: [text(3), fullBleed('Berlin-Tegel Airport', 'Berlin-Tegel, 1974'), text(4)],
+        title: 'Flughafen Berlin-Tegel',
+        paragraphs: [text(3), fullBleed('Flughafen Berlin-Tegel', 'Berlin-Tegel, 1974'), text(4)],
       },
     ],
   },
@@ -153,18 +153,18 @@ export const chapters: ChapterData[] = [
   {
     id: 'structural-order',
     label: '1990–1996',
-    title: 'Structural Order',
-    intro: 'Construction as form: after the fall of the wall, a hall of glass and steel.',
+    title: 'Strukturelle Ordnung',
+    intro: 'Konstruktion als Gestalt: nach dem Mauerfall eine Halle aus Glas und Stahl.',
     pages: [
       {
         id: 'leipzig',
-        title: 'Leipzig Trade Fair',
-        paragraphs: [text(5), polaroid('Leipzig 1995', 'Leipzig Trade Fair under construction', 1), text(1)],
+        title: 'Neue Messe Leipzig',
+        paragraphs: [text(5), polaroid('Leipzig 1995', 'Neue Messe Leipzig im Bau', 1), text(1)],
       },
       {
         id: 'glass-hall',
-        title: 'The Glass Hall',
-        paragraphs: [text(2), fullBleed('Leipzig Trade Fair glass hall', 'Leipziger Messe, 1996'), quote()],
+        title: 'Die Glashalle',
+        paragraphs: [text(2), fullBleed('Glashalle der Neuen Messe Leipzig', 'Leipziger Messe, 1996'), quote()],
       },
     ],
   },
@@ -173,18 +173,18 @@ export const chapters: ChapterData[] = [
   {
     id: 'diversity-unity',
     label: '1996–2006',
-    title: 'Diversity and Unity',
-    intro: 'Many buildings, many places, one recognisable hand.',
+    title: 'Vielfalt in der Einheit',
+    intro: 'Viele Bauten, viele Orte, eine erkennbare Handschrift.',
     pages: [
       {
         id: 'berlin-hauptbahnhof',
-        title: 'Berlin Central Station',
+        title: 'Berlin Hauptbahnhof',
         paragraphs: [text(0), fullBleed('Berlin Hauptbahnhof', 'Berlin Hauptbahnhof, 2006'), text(3)],
       },
       {
         id: 'one-hand',
-        title: 'One Hand, Many Buildings',
-        paragraphs: [text(4), polaroid('Sketchbook', 'Sketches of several projects', -1), text(5)],
+        title: 'Eine Handschrift, viele Bauten',
+        paragraphs: [text(4), polaroid('Skizzenbuch', 'Skizzen zu mehreren Projekten', -1), text(5)],
       },
     ],
   },
@@ -193,18 +193,18 @@ export const chapters: ChapterData[] = [
   {
     id: 'distinctiveness',
     label: '2000–2015',
-    title: 'Distinctiveness',
-    intro: 'Places with an identity of their own, far from where it all began.',
+    title: 'Unverwechselbarkeit',
+    intro: 'Orte mit eigener Identität, weit entfernt von den Anfängen.',
     pages: [
       {
         id: 'china-arrival',
-        title: 'Arriving in China',
-        paragraphs: [text(1), polaroid('Beijing 2003', 'At the Beijing office, 2003', -1)],
+        title: 'Ankunft in China',
+        paragraphs: [text(1), polaroid('Peking 2003', 'Im Büro in Peking, 2003', -1)],
       },
       {
         id: 'tianjin',
-        title: 'Tianjin Grand Theatre',
-        paragraphs: [text(2), fullBleed('Tianjin Grand Theatre', 'Tianjin, 2012'), quote()],
+        title: 'Grand Theatre Tianjin',
+        paragraphs: [text(2), fullBleed('Grand Theatre Tianjin', 'Tianjin, 2012'), quote()],
       },
     ],
   },
@@ -213,18 +213,18 @@ export const chapters: ChapterData[] = [
   {
     id: 'dialogue',
     label: '1965–2022',
-    title: 'Dialogue',
-    intro: 'Designing as a conversation: with partners, with clients, with the team.',
+    title: 'Dialog',
+    intro: 'Entwerfen als Gespräch: mit dem Partner, mit den Bauherren, mit dem Team.',
     pages: [
       {
         id: 'designing-in-dialogue',
-        title: 'Designing in Dialogue',
+        title: 'Entwerfen im Dialog',
         paragraphs: [text(3), text(4), quote()],
       },
       {
         id: 'the-team',
-        title: 'The Team',
-        paragraphs: [text(5), polaroid('Studio Hamburg', 'The gmp studio in Hamburg', 1.5), text(0)],
+        title: 'Das Team',
+        paragraphs: [text(5), polaroid('Büro Hamburg', 'Das gmp-Büro in Hamburg', 1.5), text(0)],
       },
     ],
   },
@@ -233,17 +233,17 @@ export const chapters: ChapterData[] = [
   {
     id: 'teacher',
     label: '1974–2022',
-    title: 'The Teacher',
-    intro: 'Passing on what he had learned, to students and to a new generation.',
+    title: 'Der Lehrer',
+    intro: 'Weitergeben, was er gelernt hatte, an Studierende und an eine neue Generation.',
     pages: [
       {
         id: 'professor',
         title: 'Professor in Braunschweig',
-        paragraphs: [text(1), polaroid('Braunschweig Studio', 'Teaching at TU Braunschweig', -2), text(2)],
+        paragraphs: [text(1), polaroid('Lehre Braunschweig', 'Lehre an der TU Braunschweig', -2), text(2)],
       },
       {
         id: 'academy',
-        title: 'The Academy',
+        title: 'Die Akademie',
         paragraphs: [text(3), text(5)],
       },
     ],
@@ -252,18 +252,18 @@ export const chapters: ChapterData[] = [
   // ---------- WAS BLEIBT: gmp HEUTE + DREI WEGE ----------
   {
     id: 'what-remains',
-    label: 'Today',
-    title: 'What Remains',
-    intro: 'A practice that carries his attitude forward.',
+    label: 'Heute',
+    title: 'Was bleibt',
+    intro: 'Ein Büro, das seine Haltung weiterträgt.',
     pages: [
       {
         id: 'gmp-today',
-        title: 'gmp Today',
-        paragraphs: [text(4), fullBleed('gmp today', 'gmp, today'), text(0)],
+        title: 'gmp heute',
+        paragraphs: [text(4), fullBleed('gmp heute', 'gmp, heute'), text(0)],
       },
       {
         id: 'three-paths',
-        title: 'Projects, Contact, Careers',
+        title: 'Projekte, Kontakt, Karriere',
         paragraphs: [text(1), text(2)],
       },
     ],
@@ -273,11 +273,11 @@ export const chapters: ChapterData[] = [
   {
     id: 'credits',
     label: '',
-    title: 'Credits',
+    title: 'Nachweise',
     pages: [
       {
         id: 'credits-main',
-        title: 'Credits',
+        title: 'Nachweise',
         paragraphs: [text(5), text(3)],
       },
     ],
