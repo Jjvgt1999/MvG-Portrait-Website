@@ -37,8 +37,6 @@ export default function App() {
     };
   }, [timelineRefs]);
 
-  // Separate introduction from the ordinary chapters so the layout reads right
-  const introChapter = chapters.find((c) => c.id === 'intro')!;
   const openingQuoteChapter = chapters.find((c) => c.id === 'opening-quote')!;
   const openingQuoteText = (openingQuoteChapter.pages[0].paragraphs[0] as {
     kind: 'pullquote';
@@ -46,9 +44,7 @@ export default function App() {
     attribution?: string;
   });
 
-  const bodyChapters = chapters.filter(
-    (c) => c.id !== 'intro' && c.id !== 'opening-quote'
-  );
+  const bodyChapters = chapters.filter((c) => c.id !== 'opening-quote');
 
   return (
     <>
@@ -59,7 +55,6 @@ export default function App() {
             text={openingQuoteText.content}
             attribution={openingQuoteText.attribution}
           />
-          <Chapter chapter={introChapter} />
           {bodyChapters.map((c) => (
             <Chapter key={c.id} chapter={c} />
           ))}
