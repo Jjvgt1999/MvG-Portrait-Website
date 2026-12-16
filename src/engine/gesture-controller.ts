@@ -270,7 +270,11 @@ export class GestureController {
     if (this.gcOverride === 'force-off') return false;
     if (!this.mediaQuery?.matches) return false;
     if (this.gcOverride === 'force-on') return true;
-    return !isAppleTouchDevice();
+    // Native CSS snap everywhere by default. The custom controller started
+    // its settle tween while the browser's own fling was still running, so
+    // on Android the page came to rest 5-500 px off a scene (audit
+    // 2026-12-16). `?gc=force-on` keeps it available for experiments.
+    return false;
   }
 
   attachListeners(): void {

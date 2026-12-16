@@ -608,10 +608,25 @@ export class ScrollEngine {
     for (const c of this.chapters) {
       const p = c.pages.find((pg) => pg.id === pageId);
       if (p) {
-        void this.requestScrollTo(p.startY, options);
+        void this.requestScrollTo(this.snapTargetFor(p.startY), options);
         return;
       }
     }
+  }
+
+  /**
+   * Page anchors sit a little below their scene's top edge. Scrolling to the
+   * anchor and then re-enabling CSS snap made the page jump ~100 px at the
+   * end of the timeline animation. Target the top of the containing scene
+   * instead — that is where snap would put it anyway.
+   */
+  private snapTargetFor(y: number): number {
+    let target = y;
+    for (const s of this.pagingScenes) {
+      if (s.top <= y + 1) target = s.top;
+      else break;
+    }
+    return target;
   }
 
   chapterStartY(chapterId: string): number {
@@ -622,7 +637,7 @@ export class ScrollEngine {
   pageStartY(pageId: string): number {
     for (const c of this.chapters) {
       const p = c.pages.find((pg) => pg.id === pageId);
-      if (p) return p.startY;
+      if (p) return this.snapTargetFor(p.startY);
     }
     return 0;
   }
