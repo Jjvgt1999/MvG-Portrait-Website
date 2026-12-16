@@ -18,9 +18,6 @@ export class LabelLayer {
   ) {}
 
   setChapters(chapters: ChapterGeometry[]): void {
-    this.lastActiveChapter = '';
-    this.lastActivePage = '';
-
     // Clear and rebuild chapter list
     this.chapterList.innerHTML = '';
     this.chapterItems = [];

@@ -569,17 +569,12 @@ html[data-chapter-bg='ink'] .timeline-chapter-tick {
   font-family: 'EB Garamond', Georgia, serif;
   font-style: italic;
   font-size: 0.95rem;
-  line-height: 1.05;
   color: var(--color-dust);
 }
 
 .timeline-chapter-labels li[data-active='true'] {
   color: var(--color-editorial);
   transform: translateY(-50%) scale(1.02);
-}
-
-.timeline-chapter-labels li[data-active='true'] .label-title {
-  opacity: 1;
 }
 
 html[data-timeline-mode='expanded'] .timeline-chapter-labels li,
@@ -594,12 +589,18 @@ html[data-timeline-mode='expanding'] .timeline-chapter-labels li {
 
 .timeline-chapter-labels .label-title {
   display: block;
-  font-size: 0.72em;
+  font-size: 0.78em;
   font-style: normal;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  opacity: 0.72;
-  margin-top: 0.1rem;
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+  margin-top: 0.15rem;
+}
+
+html[data-timeline-mode='expanded'] .timeline-chapter-labels .label-title,
+html[data-timeline-mode='expanding'] .timeline-chapter-labels .label-title {
+  opacity: var(--label-opacity, 0);
 }
 
 .timeline-page-labels {
