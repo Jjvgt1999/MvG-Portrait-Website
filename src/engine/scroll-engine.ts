@@ -1,32 +1,56 @@
 import type {
   EngineState,
   ChapterGeometry,
+  SceneGeometry,
+  SurfaceGroup,
   SurfaceRegion,
   InvalidationReason,
   TimelineFrameState,
 } from './types';
-import { SURFACE_COLORS, SURFACE_FG, SURFACE_CHAPTER } from './header-theme';
+import { SURFACE_COLORS } from './header-theme';
 import type { HeaderSurface } from './header-theme';
 import { Spring } from './spring';
 import { ScrollController } from './scroll-controller';
 import { ZoomController } from './zoom-controller';
+import { SettleController } from './settle-controller';
+import type { ProgrammaticScrollSource } from './settle-controller';
+import { GestureController } from './gesture-controller';
+import type { GestureLogEntry } from './gesture-controller';
+import { easeInOutQuart } from './easing';
 import { TimelineEngine } from './timeline/timeline-engine';
 import type { TimelineRefs } from './timeline/timeline-engine';
 import { DebugLayer } from './debug-layer';
 import { rootCSS, rootAttrs } from './root-state';
-import { measureGeometry } from './layout-measurements';
-import { watchViewport, getViewportH, getViewportW } from './viewport';
+import { DESKTOP_TIMELINE_MIN_WIDTH } from './breakpoints';
+import { measureGeometry, measureScenes, markBoundaryScenes, mergeConsecutiveSameSurface, computeSurfaceGroups, recomputeStableIntervals, recomputeSurfaceGroupIntervals } from './layout-measurements';
+import { watchViewport, getViewportH, getViewportW, currentMaxScrollY } from './viewport';
 import { playheadN, activeReferenceN, clamp01 } from './normalize';
 
 const TIMELINE_WIDTH_COLLAPSED = 48;
 const TIMELINE_WIDTH_EXPANDED_VW = 0.22;
 const SCROLL_IDLE_MS = 200;
+const TIMELINE_REVEAL_HOLD_MS = 5000;
+const TIMELINE_NAV_SCROLL_DURATION_MS = 3200;
+const TIMELINE_NAV_TRANSITION_IN_MS = 520;
+const TIMELINE_NAV_TRANSITION_OUT_MS = 620;
 
 type InitParams = {
   zoomStage: HTMLElement;
   content: HTMLElement;
   overlay: HTMLElement;
   timelineRefs: TimelineRefs;
+};
+
+export type ScrollRequestOptions = {
+  duration?: number;
+  source?: ProgrammaticScrollSource;
+  visualTransition?: boolean;
+};
+
+export const timelineNavScrollOptions: ScrollRequestOptions = {
+  duration: TIMELINE_NAV_SCROLL_DURATION_MS,
+  source: 'timeline',
+  visualTransition: true,
 };
 
 function makeInitialState(): EngineState {
@@ -51,28 +75,100 @@ function makeInitialState(): EngineState {
     prefersReducedMotion: false,
     scrubbing: false,
     pastHero: false,
+    settleState: 'idle',
+    lastScrollDirection: 'idle',
     scrollActive: false,
     hoveringRightEdge: false,
     timelineReveal: false,
-    headerSurface: 'paper',
     debug: false,
   };
+}
+
+function waitForAnimationFrames(count: number): Promise<void> {
+  return new Promise((resolve) => {
+    const step = (remaining: number): void => {
+      if (remaining <= 0) {
+        resolve();
+        return;
+      }
+      requestAnimationFrame(() => step(remaining - 1));
+    };
+    step(count);
+  });
+}
+
+function waitMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
 }
 
 export class ScrollEngine {
   state: EngineState = makeInitialState();
   chapters: ChapterGeometry[] = [];
+  /** Measured scene geometry — merged same-surface runs. Used by header analysis. */
+  scenes: SceneGeometry[] = [];
+  /**
+   * Raw scene geometry, one entry per `[data-scene-type]` in the DOM. Never
+   * merged by same-surface. Used by mobile gesture paging and scrub settle —
+   * paging must operate at the real scene granularity, not the surface-group
+   * granularity.
+   */
+  pagingScenes: SceneGeometry[] = [];
+  /** Surface groups — consecutive same-surface scenes. Used by settle targeting. */
+  surfaceGroups: SurfaceGroup[] = [];
+  /**
+   * Set when a soft-chrome (iOS URL bar) viewport change arrives during an
+   * active gesture or programmatic scroll. Stable intervals are re-derived
+   * the next time both are idle, avoiding mid-tween geometry flips.
+   */
+  private pendingChromeRecompute = false;
+  /** Token indicating the active programmatic scroll source. 'none' = user scroll. */
+  programmaticScrollSource: ProgrammaticScrollSource = 'none';
+  /**
+   * Monotonic epoch for programmatic-scroll lifecycles.
+   * Incremented on every beginProgrammatic(). Async completions check their
+   * captured epoch against this to avoid clobbering a newer programmatic scroll
+   * that opened while they were in-flight.
+   */
+  programmaticEpoch = 0;
   /** Measured surface regions for header theme detection. Independent from chapters. */
   surfaceRegions: SurfaceRegion[] = [];
 
-  // Header DOM ref caches (set on init + resize, NOT queried per frame)
-  private occluderEl: HTMLElement | null = null;
-  private siteHeaderEl: HTMLElement | null = null;
-  private headerRowEl: HTMLElement | null = null;
-  private cachedHeaderTotalH = 48;
-  private cachedSafeTop = 0;
-  private cachedHeaderRowH = 48;
-  private lastHeaderVars: Record<string, string> = {};
+  /** Global surface-background layer (body-level, z-index -1). Engine
+   *  writes surface colors + viewport-scale boundary position on it
+   *  every rAF tick. Sole target of surface-color updates. */
+  private surfaceBgEl: HTMLElement | null = null;
+  private lastSurfaceVars: Record<string, string> = {};
+  private scrubJustEnded = false;
+  /** Open programmatic handle for the active scrub session. Null when not scrubbing. */
+  private activeScrubProg: { id: number; end: (cancelled?: boolean) => void } | null = null;
+
+  /** Dev-only: mutable isolation flags. Toggle from console via __engine.debugFlags */
+  debugFlags = import.meta.env.DEV ? {
+    enableBoundarySnap: true,
+    /**
+     * When true, GestureController populates a rolling log of touch /
+     * settle decisions. Read via `__engine.getGestureFrameLog()`.
+     * Off by default — enable from the console:
+     *   `__engine.debugFlags.enableGestureLogging = true;`
+     *   `__engine.gestureController.setLogEnabled(true);`
+     */
+    enableGestureLogging: false,
+  } : null;
+
+  /** Dev-only: read the latest gesture log entries. */
+  getGestureFrameLog(): readonly GestureLogEntry[] {
+    return this.gestureController?.getLog() ?? [];
+  }
+
+  /** Latest computed surface-layer values, consumed by DebugLayer readouts. */
+  headerDebugSnapshot = {
+    boundaryZonePx: 0,
+    boundariesInZone: 0,
+    topSurface: 'paper' as HeaderSurface,
+    bottomSurface: 'paper' as HeaderSurface,
+  };
 
   // Springs
   readonly playheadSpring = new Spring(0, 180, 28);
@@ -85,6 +181,8 @@ export class ScrollEngine {
 
   // Controllers
   readonly scrollController = new ScrollController();
+  settleController!: SettleController;
+  gestureController!: GestureController;
   zoomController!: ZoomController;
   timelineEngine!: TimelineEngine;
   debugLayer!: DebugLayer;
@@ -102,11 +200,10 @@ export class ScrollEngine {
 
   // Scroll direction tracking
   private scrollIdleTimeoutId: number | null = null;
-  // Scroll-active (reveal trigger) tracking — stays true for 1500ms after scroll
+  // Scroll-active (reveal trigger) tracking — stays true briefly after scroll
   private scrollActiveTimeoutId: number | null = null;
   // Right-edge hover detection threshold (90% of viewport width from left)
   private static readonly RIGHT_EDGE_THRESHOLD_FRAC = 0.9;
-  private static readonly SCROLL_ACTIVE_MS = 1500;
 
   // Measure invalidation
   private pendingMeasureReason: InvalidationReason | null = null;
@@ -148,6 +245,14 @@ export class ScrollEngine {
     }
 
     // Controllers
+    this.settleController = new SettleController(this);
+    this.settleController.init();
+    // GestureController owns mobile-touch scene paging where enabled. iOS
+    // Safari stays on the native CSS-snap path by default; use `?gc=force-on`
+    // for an explicit A/B run of the custom controller.
+    this.gestureController = new GestureController(this);
+    this.gestureController.init();
+    this.gestureController.setEnabled(true);
     this.zoomController = new ZoomController(this, params.zoomStage, params.overlay);
     this.timelineEngine = new TimelineEngine(this, params.timelineRefs);
     this.debugLayer = new DebugLayer(this, params.content);
@@ -165,35 +270,37 @@ export class ScrollEngine {
     rootAttrs.setScrollDirection('idle');
     rootAttrs.setChapterBg('paper');
     rootAttrs.setHeaderTheme('light-surface');
-    // Cache header DOM refs + measure geometry
+    // Cache DOM ref for the global surface layer
     this.cacheHeaderDOMRefs();
-    this.measureHeaderGeometry();
-    // Set initial header CSS vars (paper surface, no boundary)
-    const root = document.documentElement.style;
+    // Set initial surface CSS vars (paper surface) so first paint is
+    // correct before the engine tick runs.
     const paperBg = SURFACE_COLORS['paper'];
-    const paperFg = SURFACE_FG['paper'];
-    const paperCh = SURFACE_CHAPTER['paper'];
-    root.setProperty('--header-top-surface-bg', paperBg);
-    root.setProperty('--header-bottom-surface-bg', paperBg);
-    root.setProperty('--header-top-fg', paperFg);
-    root.setProperty('--header-bottom-fg', paperFg);
-    root.setProperty('--header-top-chapter', paperCh);
-    root.setProperty('--header-bottom-chapter', paperCh);
-    root.setProperty('--header-boundary-px-global', this.cachedHeaderTotalH + 'px');
-    root.setProperty('--header-boundary-px-local', this.cachedHeaderRowH + 'px');
+    if (this.surfaceBgEl) {
+      // Surface vars live on :root so both Layer 1 (#surface-bg) and
+      // Layer 3 (#surface-shield) inherit the same engine-written
+      // values. surfaceBgEl presence still gates init (signals DOM-ref
+      // caching completed).
+      const surfaceStyle = document.documentElement.style;
+      surfaceStyle.setProperty('--surface-top', paperBg);
+      surfaceStyle.setProperty('--surface-bottom', paperBg);
+      surfaceStyle.setProperty('--surface-boundary-px', '0px');
+    }
     rootAttrs.setPastHero(false);
     rootAttrs.setTimelineReveal(false);
 
-    // Wheel + touch cancellation of in-flight tweens (passive listeners)
+    // Wheel + touch cancellation of in-flight tweens (passive listeners).
+    // All settles are cancellable by user input.
     this.wheelCancelListener = (): void => {
       if (this.scrollController.isActive()) {
         this.scrollController.cancel();
       }
+      this.settleController?.cancel();
     };
     this.touchCancelListener = (): void => {
       if (this.scrollController.isActive()) {
         this.scrollController.cancel();
       }
+      this.settleController?.cancel();
     };
     window.addEventListener('wheel', this.wheelCancelListener, { passive: true });
     window.addEventListener('touchstart', this.touchCancelListener, { passive: true });
@@ -246,14 +353,30 @@ export class ScrollEngine {
     });
     this.resizeObserver.observe(document.body);
 
-    // visualViewport resize — filter soft chrome
+    // visualViewport resize — two kinds:
+    //   - 'layout': real resize / orientation / keyboard open → full remeasure.
+    //   - 'chrome': iOS URL bar show/hide. DOM geometry is unchanged; only
+    //     `stableEnd = bottom - viewportH` drifts. Re-derive intervals in-place
+    //     to avoid the jank of a full remeasure, and defer while a gesture /
+    //     programmatic scroll is active so in-flight targets aren't perturbed.
     this.viewportUnwatch = watchViewport((next, kind) => {
       this.state.viewportH = next.h;
       this.state.viewportW = next.w;
       rootCSS.setViewportH(next.h);
+      this.updateTimelineReveal();
       if (kind === 'layout') {
         this.invalidateMeasure('resize');
+        return;
       }
+      // kind === 'chrome'
+      if (
+        this.programmaticScrollSource !== 'none' ||
+        this.gestureController?.isActive()
+      ) {
+        this.pendingChromeRecompute = true;
+        return;
+      }
+      this.applyChromeRecompute();
     });
 
     // Fonts ready
@@ -337,12 +460,15 @@ export class ScrollEngine {
       this.scrollIdleTimeoutId = null;
     }
 
+    this.settleController?.destroy();
+    this.gestureController?.destroy();
     this.timelineEngine?.destroy();
     this.zoomController?.destroy();
     this.debugLayer?.destroy();
 
     this.contentEl = null;
     this.chapters = [];
+    this.scenes = [];
     this.state = makeInitialState();
     this.subscribers.clear();
   }
@@ -372,25 +498,125 @@ export class ScrollEngine {
   // Arbitration entry points
   // ============================================================
 
-  async requestScrollTo(targetY: number, duration = 900): Promise<boolean> {
+  /**
+   * Open a programmatic-scroll lifecycle. Every code path that issues a
+   * programmatic scroll (chapter-nav, settle, scrub, zoom-exit, timeline)
+   * must wrap itself in a begin/end pair so velocity sampling and gesture
+   * opening stay suppressed for its duration.
+   *
+   * The returned `end(cancelled?)` is idempotent and epoch-checked: if a
+   * newer programmatic scroll has begun between begin() and end(), the
+   * old end() becomes a no-op and will not clobber the newer source tag.
+   */
+  beginProgrammatic(source: ProgrammaticScrollSource): {
+    id: number;
+    end: (cancelled?: boolean) => void;
+  } {
+    this.programmaticEpoch += 1;
+    const id = this.programmaticEpoch;
+    this.programmaticScrollSource = source;
+    this.settleController?.suppressProgrammaticScrollEnd();
+    let ended = false;
+    return {
+      id,
+      end: (_cancelled?: boolean): void => {
+        if (ended) return;
+        ended = true;
+        // Only clear the tag if our epoch is still the active one.
+        if (this.programmaticEpoch === id) {
+          this.programmaticScrollSource = 'none';
+          // Flush any deferred chrome-kind recompute now that we're idle.
+          if (this.pendingChromeRecompute) {
+            this.applyChromeRecompute();
+          }
+          if (this.pendingMeasureReason) {
+            void this.performMeasure();
+          }
+        }
+      },
+    };
+  }
+
+  /**
+   * Apply a deferred or immediate chrome-kind recompute. Safe to call when
+   * `programmaticScrollSource === 'none'`; re-derives stable intervals for
+   * `pagingScenes`, `scenes`, and `surfaceGroups` against the current
+   * viewport height without touching measured top/bottom coordinates.
+   */
+  private applyChromeRecompute(): void {
+    this.pendingChromeRecompute = false;
+    const vh = this.state.viewportH;
+    this.pagingScenes = recomputeStableIntervals(this.pagingScenes, vh);
+    this.scenes = recomputeStableIntervals(this.scenes, vh);
+    this.surfaceGroups = recomputeSurfaceGroupIntervals(this.surfaceGroups, vh);
+  }
+
+  async requestScrollTo(
+    targetY: number,
+    options: number | ScrollRequestOptions = {}
+  ): Promise<boolean> {
     if (this.state.zoomMode !== 'idle') return false;
     if (this.state.scrubbing) return false;
+    const resolvedOptions: ScrollRequestOptions =
+      typeof options === 'number' ? { duration: options } : options;
+    const duration = resolvedOptions.duration ?? 1400;
+    const source = resolvedOptions.source ?? 'chapter-nav';
+    const visualTransition =
+      resolvedOptions.visualTransition === true && !this.state.prefersReducedMotion;
     const dur = this.state.prefersReducedMotion ? 0 : duration;
-    const result = await this.scrollController.scrollToY(targetY, dur);
-    return result;
+    const prog = this.beginProgrammatic(source);
+    // Disable CSS scroll-snap during the animation so intermediate frames
+    // aren't snapped. The final target IS a snap point, so re-enabling after
+    // the animation doesn't cause a second snap.
+    rootAttrs.setScrubbing(true);
+
+    let result = false;
+    try {
+      if (visualTransition) {
+        rootAttrs.setNavigationTransition('timeline');
+        await waitMs(TIMELINE_NAV_TRANSITION_IN_MS);
+        if (this.programmaticEpoch !== prog.id) return false;
+      }
+
+      // Soft ease-in-out (quart) — slower start, slow end, faster middle
+      result = await this.scrollController.scrollToY(
+        targetY,
+        dur,
+        easeInOutQuart
+      );
+      if (result) {
+        const clampedTarget = Math.max(0, Math.min(targetY, currentMaxScrollY()));
+        window.scrollTo(0, clampedTarget);
+        this.kick();
+        await waitForAnimationFrames(8);
+      }
+      return result;
+    } finally {
+      if (this.programmaticEpoch === prog.id) {
+        rootAttrs.setScrubbing(false);
+        rootAttrs.setNavigationTransition(null);
+        if (visualTransition) {
+          await waitMs(TIMELINE_NAV_TRANSITION_OUT_MS);
+        }
+      }
+      prog.end(!result);
+    }
   }
 
-  scrollToChapter(chapterId: string): void {
+  scrollToChapter(
+    chapterId: string,
+    options?: number | ScrollRequestOptions
+  ): void {
     const c = this.chapters.find((ch) => ch.id === chapterId);
     if (!c) return;
-    void this.requestScrollTo(c.startY);
+    void this.requestScrollTo(c.startY, options);
   }
 
-  scrollToPage(pageId: string): void {
+  scrollToPage(pageId: string, options?: number | ScrollRequestOptions): void {
     for (const c of this.chapters) {
       const p = c.pages.find((pg) => pg.id === pageId);
       if (p) {
-        void this.requestScrollTo(p.startY);
+        void this.requestScrollTo(p.startY, options);
         return;
       }
     }
@@ -417,6 +643,10 @@ export class ScrollEngine {
       this.scrollController.cancel();
     }
     this.state.scrubbing = true;
+    rootAttrs.setScrubbing(true); // disable CSS scroll-snap during scrub
+    // Mark the whole scrub session as programmatic so gesture / velocity
+    // sampling stays suppressed for the duration of the drag.
+    this.activeScrubProg = this.beginProgrammatic('scrub');
     this.notifyDiscreteChange();
     return true;
   }
@@ -426,29 +656,42 @@ export class ScrollEngine {
     if (this.state.zoomMode === 'entering' || this.state.zoomMode === 'exiting') {
       return;
     }
-    const clamped = Math.max(
-      0,
-      Math.min(
-        y,
-        Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-      )
-    );
+    const clamped = Math.max(0, Math.min(y, currentMaxScrollY()));
     window.scrollTo(0, clamped);
   }
 
   endScrubbing(): void {
     if (!this.state.scrubbing) return;
     this.state.scrubbing = false;
+    // Keep data-scrubbing set until settleAfterScrub() finishes its animation
+    // — otherwise CSS scroll-snap would instantly snap (no animation).
+    // Flag survives until after the click event that follows pointerup,
+    // preventing handleTrackClick from triggering zoom enter.
+    this.scrubJustEnded = true;
+    setTimeout(() => { this.scrubJustEnded = false; }, 0);
+    // Close the scrub programmatic session. If settleAfterScrub animates,
+    // it will open its own 'settle' session (increments epoch). The brief
+    // 'none' window between these two synchronous calls cannot be observed
+    // by any async listener.
+    this.activeScrubProg?.end();
+    this.activeScrubProg = null;
     this.notifyDiscreteChange();
+    // Settle to nearest stable point after scrub release
+    this.settleController?.settleAfterScrub();
   }
 
   isScrubbing(): boolean {
     return this.state.scrubbing;
   }
 
+  /** True between endScrubbing() and the next event-loop tick. */
+  wasScrubbing(): boolean {
+    return this.scrubJustEnded;
+  }
+
   requestZoomEnter(): void {
     if (this.state.zoomMode !== 'idle') return;
-    if (window.innerWidth < 768) return;
+    if (window.innerWidth < DESKTOP_TIMELINE_MIN_WIDTH) return;
     if (this.scrollController.isActive()) this.scrollController.cancel();
     if (this.state.scrubbing) this.endScrubbing();
     this.zoomController.enter();
@@ -479,6 +722,10 @@ export class ScrollEngine {
 
   async invalidateMeasure(reason: InvalidationReason): Promise<void> {
     if (!this.contentEl) return;
+    if (reason !== 'init' && this.programmaticScrollSource !== 'none') {
+      this.pendingMeasureReason = reason;
+      return;
+    }
     if (this.state.zoomMode !== 'idle') {
       this.pendingMeasureReason = reason;
       return;
@@ -499,21 +746,40 @@ export class ScrollEngine {
 
   private async performMeasure(): Promise<void> {
     if (!this.contentEl) return;
+    if (this.programmaticScrollSource !== 'none') {
+      this.pendingMeasureReason = 'content';
+      return;
+    }
     if (this.state.zoomMode !== 'idle') {
       this.pendingMeasureReason = 'content';
       return;
     }
     const chapters = await measureGeometry(this.contentEl);
     this.chapters = chapters;
+    // Mark boundary flow sections BEFORE measuring (triggers CSS min-height)
+    markBoundaryScenes(this.contentEl);
+    // Measure raw scenes. Two consumers branch off here:
+    //   - `pagingScenes`: raw, one-per-DOM-scene; used by paging & scrub settle.
+    //   - `scenes`: merged same-surface runs; kept for existing header analysis
+    //     consumers that still expect the coarser granularity.
+    const rawScenes = measureScenes(this.contentEl, this.state.viewportH);
+    this.pagingScenes = rawScenes;
+    this.scenes = mergeConsecutiveSameSurface(rawScenes, this.state.viewportH);
+    this.surfaceGroups = computeSurfaceGroups(rawScenes, this.state.viewportH);
     this.surfaceRegions = this.measureSurfaceRegions();
     this.cacheHeaderDOMRefs();
-    this.measureHeaderGeometry();
+    if (import.meta.env.DEV && this.state.scrollActive) {
+      // eslint-disable-next-line no-console
+      console.warn('[header] performMeasure during scroll');
+    }
     this.state.docHeight = this.contentEl.offsetHeight;
     this.state.viewportH = getViewportH();
     this.state.viewportW = getViewportW();
 
     // Re-derive active chapter and re-target segment springs to current active
     this.updateDerived(window.scrollY);
+    // Explicit post-measure surface update (second legitimate call site)
+    this.updateSurfaceLayer();
     const active = this.chapters.find((c) => c.id === this.state.activeChapterId);
     if (active) {
       this.activeSegmentStartSpring.jumpTo(active.startN);
@@ -575,6 +841,8 @@ export class ScrollEngine {
       // Imperative writes for the values that should track scroll exactly
       rootCSS.setScrollY(sy);
     }
+    // Notify settle controller (idle-fallback timer + direction freeze)
+    this.settleController?.onScroll();
     this.kick();
   };
 
@@ -615,7 +883,10 @@ export class ScrollEngine {
     rootCSS.setLabelScale(this.labelScaleSpring.get());
     this.state.zoomScale = this.zoomScaleSpring.get();
 
-    // 5. Timeline layers update (imperative SVG writes)
+    // 5. Surface layer — exactly once per animation frame.
+    this.updateSurfaceLayer();
+
+    // 6. Timeline layers update (imperative SVG writes)
     const frameState: TimelineFrameState = {
       playheadRaw: this.state.playheadRaw,
       playheadSmoothed: this.playheadSpring.get(),
@@ -630,18 +901,18 @@ export class ScrollEngine {
     };
     this.timelineEngine.update(frameState);
 
-    // 6. Apply zoom scale to ZoomStage
+    // 7. Apply zoom scale to ZoomStage
     this.zoomController.applyScale(this.zoomScaleSpring.get());
 
-    // 7. Discrete state change notify
+    // 8. Discrete state change notify
     this.notifyDiscreteChange();
 
-    // 8. Debug layer
+    // 9. Debug layer
     if (this.state.debug) {
       this.debugLayer.update();
     }
 
-    // 9. Schedule or sleep
+    // 10. Schedule or sleep
     if (keep) {
       if (typeof document !== 'undefined' && document.hidden) {
         this.rafId = window.setTimeout(
@@ -697,8 +968,8 @@ export class ScrollEngine {
       rootAttrs.setChapterBg(bg);
     }
 
-    // Header surface: geometry-based detection at the header's bottom edge
-    this.updateHeaderSurface();
+    // Header surface is NOT called here — it runs exactly once per frame
+    // in tick(), or once per measure in performMeasure().
 
     if (newActiveChapterObj) {
       const cLen = newActiveChapterObj.endN - newActiveChapterObj.startN;
@@ -757,85 +1028,103 @@ export class ScrollEngine {
     return regions;
   }
 
-  /** Cache DOM refs for header elements. Called on init + geometry update. */
+  /** Cache DOM ref for the global surface layer. Called on init + geometry update. */
   private cacheHeaderDOMRefs(): void {
-    this.occluderEl = document.getElementById('header-occluder');
-    this.siteHeaderEl = document.getElementById('site-header');
-    this.headerRowEl = document.querySelector('.header-row');
+    this.surfaceBgEl = document.getElementById('surface-bg');
   }
 
-  /** Measure real rendered header geometry. Called on init + resize. */
-  private measureHeaderGeometry(): void {
-    this.cachedHeaderTotalH =
-      this.occluderEl?.getBoundingClientRect().height ?? 48;
-    this.cachedSafeTop = this.siteHeaderEl
-      ? parseFloat(getComputedStyle(this.siteHeaderEl).paddingTop) || 0
-      : 0;
-    this.cachedHeaderRowH =
-      this.headerRowEl?.getBoundingClientRect().height ?? 48;
-  }
 
   /**
-   * Boundary-driven header surface detection.
-   * Computes topSurface, bottomSurface, and boundary position within the
-   * header zone. Writes 8 CSS vars (only when values change).
-   * Uses cached geometry — never queries DOM layout per frame.
+   * Surface layer update — sole surface-color pipeline.
+   *
+   * Writes --surface-top, --surface-bottom, --surface-boundary-px on
+   * `document.documentElement` every rAF tick. Both Layer 1
+   * (#surface-bg) and Layer 3 (#surface-shield) inherit these vars —
+   * single source of truth, no twin data path. The mobile header sits
+   * above with mix-blend-mode: difference and picks up its UI color
+   * from whichever layer is visible at the header zone automatically.
+   *
+   * Zone for this layer = full viewport height. Boundary is expressed
+   * in viewport coordinates (0 .. viewportH). Layer 3's sub-boundary
+   * inside the 80 px header zone is derived in CSS via clamp().
    */
-  private updateHeaderSurface(): void {
-    const h = this.cachedHeaderTotalH;
-    const sy = this.state.rawScrollY;
-    const zoneTop = sy;
-    const zoneBottom = sy + h;
+  private updateSurfaceLayer(): void {
+    if (!this.surfaceBgEl) return;
+    const h = this.state.viewportH;
+    if (h <= 0) return;
+    const zoneTop = this.state.rawScrollY;
+    const dpr = window.devicePixelRatio || 1;
 
-    // Surface at zone edges
-    const topSurface = this.surfaceAtY(zoneTop + 1);
-    const bottomSurface = this.surfaceAtY(zoneBottom - 1);
-
-    // Boundary detection inside the zone
-    let boundaryOffsetPx = h; // default: no boundary, everything is topSurface
-    if (topSurface !== bottomSurface) {
-      // Walk sorted surfaceRegions. For overlapping/nested regions,
-      // later entries win — don't break, keep walking.
-      for (const region of this.surfaceRegions) {
-        if (region.startPx > zoneTop && region.startPx < zoneBottom) {
-          boundaryOffsetPx = region.startPx - zoneTop;
-          // Don't break: a nested region starting later may be more specific
-        }
+    // Count boundaries in the full-viewport zone
+    const edgeCandidates: number[] = [];
+    for (const region of this.surfaceRegions) {
+      if (region.startPx > zoneTop && region.startPx < zoneTop + h) {
+        edgeCandidates.push(region.startPx);
+      }
+      if (region.endPx > zoneTop && region.endPx < zoneTop + h) {
+        edgeCandidates.push(region.endPx);
+      }
+    }
+    edgeCandidates.sort((a, b) => a - b);
+    let boundariesInZone = 0;
+    let rawBoundaryPx = h;
+    const edgeProbeEps = 0.5 / dpr;
+    let lastEdge = -Infinity;
+    for (const edge of edgeCandidates) {
+      if (edge - lastEdge < 1) continue;
+      if (this.surfaceAtY(edge - edgeProbeEps) !== this.surfaceAtY(edge + edgeProbeEps)) {
+        if (boundariesInZone === 0) rawBoundaryPx = edge - zoneTop;
+        boundariesInZone++;
+        lastEdge = edge;
       }
     }
 
-    // Clamp to valid ranges
-    const globalBoundaryPx = Math.max(0, Math.min(h, boundaryOffsetPx));
-    const localBoundaryPx = Math.max(
-      0,
-      Math.min(this.cachedHeaderRowH, globalBoundaryPx - this.cachedSafeTop)
-    );
+    let topSurface: HeaderSurface;
+    let bottomSurface: HeaderSurface;
+    let boundaryPx: number;
 
-    // Build var map — only write changed values
-    const vars: Record<string, string> = {
-      '--header-top-surface-bg': SURFACE_COLORS[topSurface],
-      '--header-bottom-surface-bg': SURFACE_COLORS[bottomSurface],
-      '--header-top-fg': SURFACE_FG[topSurface],
-      '--header-bottom-fg': SURFACE_FG[bottomSurface],
-      '--header-top-chapter': SURFACE_CHAPTER[topSurface],
-      '--header-bottom-chapter': SURFACE_CHAPTER[bottomSurface],
-      '--header-boundary-px-global': globalBoundaryPx.toFixed(1) + 'px',
-      '--header-boundary-px-local': localBoundaryPx.toFixed(1) + 'px',
+    if (boundariesInZone > 1) {
+      const midSurface = this.surfaceAtY(zoneTop + h / 2);
+      topSurface = midSurface;
+      bottomSurface = midSurface;
+      boundaryPx = 0;
+    } else if (boundariesInZone === 0) {
+      const uniformSurface = this.surfaceAtY(zoneTop + h / 2);
+      topSurface = uniformSurface;
+      bottomSurface = uniformSurface;
+      boundaryPx = 0;
+    } else {
+      boundaryPx = Math.round(rawBoundaryPx * dpr) / dpr;
+      const probeEpsilon = Math.min(
+        0.5 / dpr,
+        rawBoundaryPx / 2,
+        (h - rawBoundaryPx) / 2
+      );
+      topSurface = this.surfaceAtY(zoneTop + rawBoundaryPx - probeEpsilon);
+      bottomSurface = this.surfaceAtY(zoneTop + rawBoundaryPx + probeEpsilon);
+    }
+
+    // Stash snapshot for DebugLayer readouts
+    this.headerDebugSnapshot.boundaryZonePx = boundaryPx;
+    this.headerDebugSnapshot.boundariesInZone = boundariesInZone;
+    this.headerDebugSnapshot.topSurface = topSurface;
+    this.headerDebugSnapshot.bottomSurface = bottomSurface;
+
+    // Publish — change-guarded, single target element
+    const surfaceVars: Record<string, string> = {
+      '--surface-top': SURFACE_COLORS[topSurface],
+      '--surface-bottom': SURFACE_COLORS[bottomSurface],
+      '--surface-boundary-px': boundaryPx + 'px',
     };
-    const root = document.documentElement.style;
-    for (const [k, v] of Object.entries(vars)) {
-      if (this.lastHeaderVars[k] !== v) {
-        root.setProperty(k, v);
-        this.lastHeaderVars[k] = v;
+    const surfaceStyle = document.documentElement.style;
+    for (const [k, v] of Object.entries(surfaceVars)) {
+      if (this.lastSurfaceVars[k] !== v) {
+        surfaceStyle.setProperty(k, v);
+        this.lastSurfaceVars[k] = v;
       }
-    }
-
-    // Discrete state for React subscribers
-    if (bottomSurface !== this.state.headerSurface) {
-      this.state.headerSurface = bottomSurface;
-      document.documentElement.dataset.headerSurface = bottomSurface;
     }
   }
+
 
   /**
    * Find the surface at a given document Y position.
@@ -852,23 +1141,9 @@ export class ScrollEngine {
     return surface;
   }
 
-  private computeChapterBg(chapterId: string): 'paper' | 'ink' | 'dust' {
-    // Alternating pattern based on chapter index
-    const idx = this.chapters.findIndex((c) => c.id === chapterId);
-    if (idx < 0) return 'paper';
-    // Match ordering used by Chapter component's backgroundForIndex
-    // intro=paper, early-years=paper, founding-gmp=ink, expansion=paper, legacy=ink, events=dust, credits=paper
-    const map: Record<string, 'paper' | 'ink' | 'dust'> = {
-      intro: 'paper',
-      'opening-quote': 'ink',
-      'early-years': 'paper',
-      'founding-gmp': 'ink',
-      expansion: 'paper',
-      legacy: 'ink',
-      events: 'dust',
-      credits: 'paper',
-    };
-    return map[chapterId] ?? 'paper';
+  private computeChapterBg(_chapterId: string): 'paper' {
+    // All text chapters are paper; ink sections are image/quote breaks
+    return 'paper';
   }
 
   private updateScrollDirection(delta: number): void {
@@ -903,7 +1178,7 @@ export class ScrollEngine {
       this.state.scrollActive = false;
       this.scrollActiveTimeoutId = null;
       this.updateTimelineReveal();
-    }, ScrollEngine.SCROLL_ACTIVE_MS);
+    }, TIMELINE_REVEAL_HOLD_MS);
   }
 
   refreshTimelineReveal(): void {
@@ -911,9 +1186,10 @@ export class ScrollEngine {
   }
 
   private updateTimelineReveal(): void {
-    // Reveal the timeline when: (a) we're past the hero, AND
-    // (b) user is scrolling OR hovering the right edge OR in zoom mode.
+    // Reveal the desktop timeline only on large viewports, when we're past the
+    // hero and the user is scrolling, hovering the right edge, or zooming.
     const reveal =
+      this.state.viewportW >= DESKTOP_TIMELINE_MIN_WIDTH &&
       this.state.pastHero &&
       (this.state.scrollActive ||
         this.state.hoveringRightEdge ||

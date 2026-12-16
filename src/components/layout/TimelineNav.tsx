@@ -1,5 +1,8 @@
 import { useCallback, useRef, useMemo } from 'react';
-import { scrollEngine } from '@/engine/scroll-engine';
+import {
+  scrollEngine,
+  timelineNavScrollOptions,
+} from '@/engine/scroll-engine';
 import { useEngine } from '@/hooks/useEngine';
 import type { TimelineRefs } from '@/engine/timeline/timeline-engine';
 import { TRACK_VIEWBOX_HEIGHT } from '@/engine/normalize';
@@ -98,8 +101,10 @@ export function TimelineNav({ refs }: TimelineNavProps) {
       if (pageId) scrollEngine.requestZoomExitToPage(pageId);
       else if (chapterId) scrollEngine.requestZoomExitToChapter(chapterId);
     } else {
-      if (pageId) scrollEngine.scrollToPage(pageId);
-      else if (chapterId) scrollEngine.scrollToChapter(chapterId);
+      if (pageId) scrollEngine.scrollToPage(pageId, timelineNavScrollOptions);
+      else if (chapterId) {
+        scrollEngine.scrollToChapter(chapterId, timelineNavScrollOptions);
+      }
     }
   }, [zoomMode]);
 
@@ -108,8 +113,7 @@ export function TimelineNav({ refs }: TimelineNavProps) {
     if ((e as unknown as { detail: number }).detail === 0) return;
     // If we just finished scrubbing, the pointerup already cleared scrubbing.
     // A click directly on the track (no drag) enters zoom.
-    const wasScrubbing = scrollEngine.isScrubbing();
-    if (wasScrubbing) return;
+    if (scrollEngine.isScrubbing() || scrollEngine.wasScrubbing()) return;
     if (zoomMode === 'idle') {
       scrollEngine.requestZoomEnter();
     } else if (zoomMode === 'zoomed') {

@@ -1,29 +1,18 @@
 /**
- * Centralized header surface color maps.
- * The engine looks up top/bottom surfaces and writes these as CSS vars.
- * No theme objects, no if-blocks — just flat color maps per surface.
+ * Surface color tokens.
+ *
+ * The engine samples surfaceRegions at the current scroll position and
+ * writes SURFACE_COLORS[surface] onto `#surface-bg` every rAF tick via
+ * `--surface-top` / `--surface-bottom`. The mobile header sits above
+ * with `mix-blend-mode: difference` and picks up its UI color from
+ * the layer automatically.
  */
 
 export type HeaderSurface = 'paper' | 'ink' | 'dust';
 export type HeaderTheme = 'dark-surface' | 'light-surface';
 
-/** Occluder background per surface. */
 export const SURFACE_COLORS: Record<HeaderSurface, string> = {
-  paper: '#f5f1e8',
+  paper: '#e2e2e2',
   ink: '#1a1a1a',
   dust: '#7a7a7a',
-};
-
-/** Icon / menu foreground per surface. */
-export const SURFACE_FG: Record<HeaderSurface, string> = {
-  paper: '#1a1a1a',
-  ink: '#f5f1e8',
-  dust: '#f5f1e8',
-};
-
-/** Chapter text color per surface. */
-export const SURFACE_CHAPTER: Record<HeaderSurface, string> = {
-  paper: '#1d6fe5',
-  ink: '#7cb4ff',
-  dust: '#7cb4ff',
 };

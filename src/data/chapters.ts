@@ -38,17 +38,6 @@ export type ChapterData = {
   pages: PageData[];
 };
 
-// Visual background assignment — must match scroll-engine.computeChapterBg
-export const CHAPTER_BG: Record<string, 'paper' | 'ink' | 'dust'> = {
-  intro: 'paper',
-  'opening-quote': 'ink',
-  'early-years': 'paper',
-  'founding-gmp': 'ink',
-  expansion: 'paper',
-  legacy: 'ink',
-  events: 'dust',
-  credits: 'paper',
-};
 
 export const chapters: ChapterData[] = [
   // ---------- INTRODUCTION ----------

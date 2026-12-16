@@ -6,11 +6,15 @@ import type { ChapterGeometry } from './types';
  * Renders:
  *   - hairlines at each chapter startN (blue)
  *   - hairlines at each page startN (grey, dotted)
- *   - readout panel in top-left with live state
+ *   - readout panel in top-left with live state (incl. header stencil)
+ *   - two fixed header-stencil verification hairlines that must line up
+ *     with the chapter text paint split and menu icon paint split at
+ *     every scroll position
  */
 export class DebugLayer {
   private hairlinesEl: HTMLDivElement;
   private panelEl: HTMLDivElement;
+  private headerHairlinesEl: HTMLDivElement;
 
   constructor(
     private engine: ScrollEngine,
@@ -36,14 +40,32 @@ export class DebugLayer {
         <dt>timelineMode</dt><dd data-key="timelineMode">collapsed</dd>
         <dt>zoomScale</dt><dd data-key="zoomScale">1.00</dd>
         <dt>scrubbing</dt><dd data-key="scrubbing">false</dd>
+        <dt>boundaryZonePx</dt><dd data-key="boundaryZonePx">0</dd>
+        <dt>boundariesInZone</dt><dd data-key="boundariesInZone">0</dd>
+        <dt>topSurface</dt><dd data-key="topSurface">paper</dd>
+        <dt>bottomSurface</dt><dd data-key="bottomSurface">paper</dd>
       </dl>
     `;
     document.body.appendChild(this.panelEl);
+
+    // Header stencil verification hairlines — three 1px horizontal lines that
+    // must align pixel-perfectly with the real rendered splits when Shift+D
+    // is active. Positioned entirely from HEADER_GEOMETRY-derived CSS vars.
+    this.headerHairlinesEl = document.createElement('div');
+    this.headerHairlinesEl.className = 'debug-header-hairlines';
+    this.headerHairlinesEl.setAttribute('aria-hidden', 'true');
+    this.headerHairlinesEl.innerHTML = `
+      <div class="debug-zone-boundary"></div>
+      <div class="debug-row-top"></div>
+      <div class="debug-row-boundary"></div>
+    `;
+    document.body.appendChild(this.headerHairlinesEl);
   }
 
   destroy(): void {
     this.hairlinesEl.remove();
     this.panelEl.remove();
+    this.headerHairlinesEl.remove();
   }
 
   refresh(): void {
@@ -89,5 +111,16 @@ export class DebugLayer {
     set('timelineMode', s.timelineMode);
     set('zoomScale', s.zoomScale.toFixed(3));
     set('scrubbing', s.scrubbing ? 'true' : 'false');
+
+    const snap = this.engine.headerDebugSnapshot;
+    set('boundaryZonePx', snap.boundaryZonePx.toFixed(1));
+    set('boundariesInZone', snap.boundariesInZone.toString());
+    set('topSurface', snap.topSurface);
+    set('bottomSurface', snap.bottomSurface);
+
+    // Hairlines now reflect the viewport-scale surface boundary
+    this.headerHairlinesEl.style.setProperty(
+      '--surface-boundary-px', `${snap.boundaryZonePx}px`
+    );
   }
 }

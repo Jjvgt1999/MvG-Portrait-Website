@@ -1,0 +1,1 @@
+export const DESKTOP_TIMELINE_MIN_WIDTH = 1024;
