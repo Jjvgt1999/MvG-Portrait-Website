@@ -54,17 +54,17 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'The best way to understand an architect is to walk through the rooms he built, and then to listen — carefully — to how he described the task of building them. For Meinhard von Gerkan, that task was never only about structure. It was about making something lasting: a gesture composed of concrete and light that would outlive the hands that placed it.',
+              'Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut. Labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco. Laboris nisi ut aliquip ex ea commodo consequat duis aute irure dolor in reprehenderit. In voluptate velit esse cillum dolore eu fugiat nulla pariatur excepteur sint occaecat.',
           },
           {
             kind: 'text',
             content:
-              'Across nearly sixty years of practice, von Gerkan and his partner Volkwin Marg shaped the postwar German imagination of what public space could be. Airports, railway stations, museums, concert halls, entire districts — all built around a small set of convictions so patient and unshowy that they could be easily mistaken for modesty.',
+              'Cupidatat non proident sunt in culpa qui officia. Deserunt mollit anim id est laborum curabitur pretium tincidunt lacus nulla gravida orci a. Odio nullam varius turpis et commodo pharetra est eros bibendum elit nec luctus magna. Felis sollicitudin mauris integer in mauris eu nibh euismod gravida lorem ipsum dolor sit. Amet consectetur.',
           },
           {
             kind: 'text',
             content:
-              'What follows is a selection of his writings, speeches, and interviews, arranged chronologically. Much has been edited for brevity, but nothing for tone. These are his words as he offered them: rigorous, sometimes stern, quietly romantic about the craft he never stopped practicing.',
+              'Adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna. Aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip. Ex ea commodo consequat duis aute irure dolor in reprehenderit in voluptate velit esse. Cillum dolore eu fugiat nulla.',
           },
         ],
       },
@@ -84,7 +84,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'pullquote',
             content:
-              '"A building that lasts is one that was honest about what it was always going to become."',
+              '"Pariatur excepteur sint occaecat cupidatat non proident sunt in. Culpa qui officia deserunt."',
             attribution: 'Meinhard von Gerkan, 1998',
           },
         ],
@@ -106,13 +106,13 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'I was born on the third of January, 1935, in Riga. My family was Baltic German, which meant that we belonged, in some hazy inherited way, to a country that did not quite exist. My father was a doctor. My mother kept a small garden on the edge of the city where, in the summers before the war, we ate black bread with honey.',
+              'Mollit anim id est laborum curabitur pretium tincidunt lacus nulla. Gravida orci a odio nullam varius turpis et commodo pharetra est eros bibendum elit. Nec luctus magna felis sollicitudin mauris integer in mauris eu nibh euismod gravida lorem. Ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt.',
           },
           {
             kind: 'polaroid',
             src: 'https://placehold.co/800x1000/f5f1e8/1a1a1a?text=Riga+1938',
             alt: 'Von Gerkan family home in Riga',
-            caption: 'The house in Riga, photographed by his father, 1938.',
+            caption: 'Ut enim ad minim veniam quis nostrud exercitation ullamco.',
             width: 800,
             height: 1000,
             rotation: -1.5,
@@ -120,7 +120,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'I remember the light more than anything. The way it fell across the stone apartment buildings on Alberta Street — tall, confident, civic buildings, all art nouveau, all built in a burst of optimism about forty years before I was born. A child notices these things without understanding them. I understood them later.',
+              'Ut labore et dolore magna aliqua ut enim ad. Minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat. Nulla pariatur excepteur sint occaecat cupidatat non proident sunt in culpa qui officia.',
           },
         ],
       },
@@ -131,7 +131,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'In 1939, the Baltic Germans were resettled. What this meant, for a four-year-old, was an enormous train, a great deal of waiting, and a new apartment in a place called Poznań that my mother did not love. My father was conscripted. We moved twice more before I was ten, finally landing in Hamburg — or what remained of it.',
+              'Deserunt mollit anim id est laborum curabitur pretium. Tincidunt lacus nulla gravida orci a odio nullam varius turpis et commodo pharetra est. Eros bibendum elit nec luctus magna felis sollicitudin mauris integer in mauris eu nibh. Euismod gravida lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor.',
           },
           {
             kind: 'sticky-image',
@@ -145,12 +145,12 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'When I first saw Hamburg, in the spring of 1946, it was a city that had been erased and was in the very earliest stages of rewriting itself. Architects of my generation are sometimes accused of a certain coldness, a refusal of ornament. I can only speak for myself. If I am cautious with ornament, it is because I grew up watching people rebuild their lives in streets where ornament had not saved anyone.',
+              'Incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud. Exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure dolor. In reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur excepteur sint. Occaecat cupidatat non proident sunt in culpa qui officia deserunt mollit anim id est. Laborum curabitur pretium tincidunt lacus nulla gravida.',
           },
           {
             kind: 'pullquote',
             content:
-              '"I grew up in streets where ornament had not saved anyone. I have been careful with it ever since."',
+              '"Orci a odio nullam varius turpis et commodo pharetra est eros bibendum elit nec. Luctus magna felis."',
           },
         ],
       },
@@ -161,18 +161,18 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'I studied architecture at the Technische Universität Braunschweig. This was not a romantic decision. I had considered law, and briefly, out of curiosity, medicine — my father\'s profession. What turned me toward architecture was a professor named Friedrich Wilhelm Kraemer, whose office I wandered into by accident in my second year.',
+              'Sollicitudin mauris integer in mauris eu nibh euismod gravida lorem ipsum. Dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et. Dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi. Ut aliquip ex ea commodo consequat duis aute irure dolor in reprehenderit in.',
           },
           {
             kind: 'text',
             content:
-              'Kraemer told me that an architect\'s first task was to understand what a building was for. Not what it looked like, not what it was made of, not even who had commissioned it — but what it was meant to do in the life of the person walking through it. This sounds obvious. It is not obvious. Most buildings are designed for the photograph, not for the Tuesday afternoon.',
+              'Voluptate velit esse cillum dolore eu fugiat nulla. Pariatur excepteur sint occaecat cupidatat non proident sunt in culpa qui officia deserunt mollit. Anim id est laborum curabitur pretium tincidunt lacus nulla gravida orci a odio nullam. Varius turpis et commodo pharetra est eros bibendum elit nec luctus magna felis sollicitudin. Mauris integer in mauris eu nibh euismod.',
           },
           {
             kind: 'polaroid',
             src: 'https://placehold.co/800x1000/f5f1e8/1a1a1a?text=Braunschweig+1962',
             alt: 'Von Gerkan at TU Braunschweig',
-            caption: 'At the Technische Universität Braunschweig, 1962.',
+            caption: 'Laboris nisi ut aliquip ex ea commodo consequat. Duis.',
             width: 800,
             height: 1000,
             rotation: 2,
@@ -180,7 +180,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'I graduated in 1964. I met Volkwin Marg in the same building, in roughly the same circumstances, a few years earlier. Within a year of my graduation we had won a competition neither of us had expected to enter, for an airport in a city that neither of us had lived in.',
+              'Gravida lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt. Ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation. Ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure dolor in. Reprehenderit.',
           },
         ],
       },
@@ -201,17 +201,17 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'Volkwin and I founded gmp in 1965. The full name was Gerkan, Marg and Partners, which made us sound much older and much larger than we were. At the beginning there were three of us — Volkwin, me, and Klaus Nickels — working from a rented room in Hamburg with one drafting table and one telephone.',
+              'In voluptate velit esse cillum dolore eu fugiat nulla pariatur excepteur sint occaecat. Cupidatat non proident sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus nulla gravida orci a odio nullam varius turpis et commodo. Pharetra est eros bibendum elit.',
           },
           {
             kind: 'text',
             content:
-              'The arrangement between Volkwin and me was that we would make all major decisions together and dispute none of them in public. We have held to this for the entire history of the practice. On the few occasions when we have disagreed seriously — and there have been several — the disagreement stayed in the room until it was resolved.',
+              'Nec luctus magna felis sollicitudin mauris integer in mauris. Eu nibh euismod gravida lorem ipsum dolor sit amet consectetur adipiscing elit sed do. Eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam. Quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute. Irure dolor.',
           },
           {
             kind: 'pullquote',
             content:
-              '"A partnership is a building of its own kind. It has load-bearing walls you do not see."',
+              '"In reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur."',
           },
         ],
       },
@@ -222,7 +222,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'In 1965 the authorities of West Berlin announced a competition for a new airport at Tegel, in the northern part of the city. We were young and very underqualified. We entered anyway, along with, as it turned out, more than seventy other firms.',
+              'Sint occaecat cupidatat non proident sunt in culpa qui officia deserunt mollit anim. Id est laborum curabitur pretium tincidunt lacus nulla gravida orci a odio nullam varius. Turpis et commodo pharetra est eros bibendum elit nec luctus magna felis.',
           },
           {
             kind: 'sticky-image',
@@ -236,13 +236,13 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'Our proposal was a hexagon. A drive-up terminal in which you could step from your taxi to your gate in under thirty meters — no corridors, no escalators, no marching through halls. We had been struck, by that point, by a particular quality of airports we disliked: they asked too much of the traveler\'s patience. The hexagon was our answer to that impatience.',
+              'Sollicitudin mauris integer in mauris eu nibh euismod gravida. Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut. Labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco. Laboris nisi ut aliquip ex ea commodo consequat duis aute irure dolor in reprehenderit. In voluptate velit esse cillum.',
           },
           {
             kind: 'polaroid',
             src: 'https://placehold.co/800x1000/f5f1e8/1a1a1a?text=Tegel+Model+1965',
             alt: 'Tegel hexagon model',
-            caption: 'The competition model, 1965. The gates radiated from the traveler, not the other way around.',
+            caption: 'Aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat. Nulla pariatur.',
             width: 800,
             height: 1000,
             rotation: -2.5,
@@ -250,7 +250,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'We won. We were still in our twenties. The building opened to the public in 1975 — ten years of construction — and served Berlin until 2020. I visited it on its last day of operation. It had worn well.',
+              'Dolore eu fugiat nulla pariatur excepteur sint occaecat cupidatat. Non proident sunt in culpa qui officia deserunt mollit anim id est laborum curabitur. Pretium tincidunt lacus nulla gravida orci a odio.',
           },
         ],
       },
@@ -261,12 +261,12 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'The decade after Tegel was, for the practice, a kind of patient apprenticeship. Museums, small concert halls, two university buildings, a handful of residential commissions we should not have accepted. I learned, among other things, that a firm\'s character is set in its first five years and is almost impossible to change afterward.',
+              'Nullam varius turpis et commodo pharetra est eros bibendum elit nec luctus magna. Felis sollicitudin mauris integer in mauris eu nibh euismod gravida lorem ipsum dolor sit. Amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna. Aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris.',
           },
           {
             kind: 'text',
             content:
-              'We made a rule early on: we would not design any building we would not want to visit on a Sunday. This was Volkwin\'s phrase, not mine, and I disliked it at first because it sounded sentimental. I came to understand it. A building that repels you on a Sunday is a building that was designed for reasons other than the people who use it.',
+              'Nisi ut aliquip ex ea commodo consequat duis aute irure. Dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur excepteur. Sint occaecat cupidatat non proident sunt in culpa qui officia deserunt mollit anim id. Est laborum curabitur pretium tincidunt lacus nulla gravida orci a odio nullam varius turpis.',
           },
         ],
       },
@@ -287,13 +287,13 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'The late 1980s were busy. Rostock, Hanover, Stuttgart — competitions we won and competitions we did not. We were learning how to work on several continents at once, which is a discipline more administrative than architectural. I spent a great deal of time on trains.',
+              'Et commodo pharetra est eros bibendum elit nec luctus magna felis sollicitudin mauris integer. In mauris eu nibh euismod gravida lorem ipsum dolor sit amet consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad. Minim.',
           },
           {
             kind: 'polaroid',
             src: 'https://placehold.co/800x1000/f5f1e8/1a1a1a?text=Stuttgart+1991',
             alt: 'Stuttgart Trade Fair construction',
-            caption: 'Stuttgart Trade Fair under construction, 1991.',
+            caption: 'Excepteur sint occaecat cupidatat non proident.',
             width: 800,
             height: 1000,
             rotation: 1,
@@ -301,7 +301,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'When the wall came down in 1989, everything changed — for the country and for our practice. Work in the east arrived very quickly, in quantities we had not anticipated, and we were forced to decide, within about six months, whether we were going to be a small firm that made careful buildings or a large firm that made a great many buildings. We chose neither option, really. We tried to be both.',
+              'Veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat. Nulla pariatur excepteur sint occaecat cupidatat non proident sunt in culpa qui officia deserunt. Mollit anim id est laborum curabitur pretium tincidunt lacus nulla gravida orci a odio. Nullam varius turpis et commodo pharetra.',
           },
         ],
       },
@@ -312,7 +312,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'Leipzig was the first major project in the former east. The new Trade Fair grounds, completed in 1996 — a glass hall nearly two hundred meters long, with a roof that we had fought about internally for almost a year before the design settled. I still consider that roof our most underrated piece of engineering.',
+              'Est eros bibendum elit nec luctus magna felis. Sollicitudin mauris integer in mauris eu nibh euismod gravida lorem ipsum dolor sit amet. Consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip.',
           },
           {
             kind: 'sticky-image',
@@ -326,7 +326,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'pullquote',
             content:
-              '"A roof is a promise. You are telling the person who walks in that nothing above them will fall."',
+              '"Ex ea commodo consequat duis aute irure dolor. In reprehenderit in voluptate velit esse cillum dolore."',
           },
         ],
       },
@@ -337,7 +337,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'Stuttgart was an argument that lasted fifteen years. The trade fair, the rail station, the broader question of what the city wanted to be. I learned to accept that an architect is sometimes also a participant in a public conversation he did not ask to join. It is not the part of the work I enjoy. It is the part of the work the work requires.',
+              'Eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt in culpa. Qui officia deserunt mollit anim id est laborum curabitur pretium tincidunt lacus nulla gravida. Orci a odio nullam varius turpis et commodo pharetra est eros bibendum elit nec. Luctus magna felis sollicitudin mauris integer in mauris eu nibh euismod gravida.',
           },
         ],
       },
@@ -358,13 +358,13 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'Our first project in China was in 1998. By 2002 we had opened an office in Beijing. I had not expected this chapter. I had assumed that I would spend the last part of my life refining a few European commissions and quietly stepping back. China made that impossible. The scale of the work was unlike anything I had seen.',
+              'Lorem ipsum dolor sit amet consectetur adipiscing elit sed. Do eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim. Veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis. Aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla.',
           },
           {
             kind: 'polaroid',
             src: 'https://placehold.co/800x1000/f5f1e8/1a1a1a?text=Beijing+2003',
             alt: 'At the Beijing office, 2003',
-            caption: 'At the new Beijing office, 2003.',
+            caption: 'Sunt in culpa qui officia deserunt.',
             width: 800,
             height: 1000,
             rotation: -1,
@@ -378,7 +378,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'Lingang was a new city — literally, a city, planned from scratch for a coastal district south of Shanghai. We laid out the center around a circular lake, which in the summers was shallow enough that children waded across it. Nanning followed, and then a dozen others. I stopped keeping a map of where the practice was working. Volkwin kept one. I envied him his capacity for geography.',
+              'Pariatur excepteur sint occaecat cupidatat non proident sunt in culpa qui officia deserunt mollit. Anim id est laborum curabitur pretium tincidunt lacus nulla gravida orci a odio nullam. Varius turpis et commodo pharetra est eros bibendum elit nec luctus magna felis sollicitudin. Mauris integer in mauris eu nibh euismod gravida lorem ipsum dolor sit amet consectetur. Adipiscing elit.',
           },
           {
             kind: 'sticky-image',
@@ -398,12 +398,12 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'The Tianjin Grand Theatre opened in 2012. A concert hall and an opera house sharing one roof — a great flat disc hovering above a public plaza. It is the only building I ever designed that I approached, on the day of the opening, with something like reverence. I think I understood, standing underneath that disc, that I had spent my career trying to make rooms where people would be quieter than they expected to be.',
+              'Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua ut. Enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea. Commodo consequat duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore. Eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt in culpa qui. Officia deserunt mollit anim id est laborum curabitur pretium tincidunt lacus.',
           },
           {
             kind: 'pullquote',
             content:
-              '"I have spent my career trying to make rooms where people are quieter than they expected to be."',
+              '"Nulla gravida orci a odio nullam varius turpis et commodo. Pharetra est eros bibendum elit nec."',
           },
         ],
       },
@@ -414,12 +414,12 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'In 2007 we founded the Academy for Architectural Culture in Hamburg — gmp\'s attempt to give something back to the education we had received. Students came for a semester and worked on real problems with real constraints. I taught when I could. I was a clumsy teacher at first, then a somewhat less clumsy one.',
+              'Luctus magna felis sollicitudin mauris integer in mauris. Eu nibh euismod gravida lorem ipsum dolor sit amet consectetur adipiscing elit sed do. Eiusmod tempor incididunt ut labore et dolore magna aliqua ut enim ad minim veniam. Quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
           },
           {
             kind: 'text',
             content:
-              'I retired from full-time practice in 2018. I continued to visit the studio, and to comment on projects I could not help commenting on. I died on the 30th of November, 2022. I leave behind a practice I love, a body of buildings I could not have imagined at the beginning, and the firm conviction — unchanged since the morning I walked into Kraemer\'s office — that the work of architecture is, at its heart, an act of patience.',
+              'Duis aute irure dolor in reprehenderit in voluptate velit. Esse cillum dolore eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt. In culpa qui officia deserunt mollit anim id est laborum curabitur pretium tincidunt lacus. Nulla gravida orci a odio nullam varius turpis et commodo pharetra est eros bibendum. Elit nec luctus magna felis sollicitudin mauris integer in mauris eu nibh euismod gravida. Lorem.',
           },
         ],
       },
@@ -440,7 +440,7 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              '1935 — Born in Riga, Latvia, to a Baltic German family. 1939 — Resettlement of Baltic Germans; the family moves west. 1946 — Settles in Hamburg after the war. 1956 — Begins architecture studies in Berlin. 1964 — Graduates from the Technische Universität Braunschweig. 1965 — Founds gmp Architekten with Volkwin Marg; wins the Berlin-Tegel Airport competition. 1975 — Berlin-Tegel Airport opens. 1989 — Expansion of the practice after German reunification. 1996 — Leipzig Trade Fair completed. 1998 — First project in China. 2002 — gmp opens a Beijing office. 2007 — Founding of the Academy for Architectural Culture in Hamburg. 2012 — Tianjin Grand Theatre opens. 2018 — Retires from full-time practice. 2020 — Berlin-Tegel Airport closes after forty-five years of service. 2022 — Dies on 30 November in Hamburg, at the age of 87.',
+              '1935 — Ipsum dolor sit amet consectetur adipiscing elit. 1939 — Sed do eiusmod tempor incididunt ut labore et dolore magna. 1946 — Aliqua ut enim ad minim veniam quis. 1956 — Nostrud exercitation ullamco laboris nisi. 1964 — Ut aliquip ex ea commodo consequat duis aute irure dolor. 1965 — In reprehenderit in voluptate velit esse cillum dolore eu. Fugiat nulla pariatur excepteur. 1975 — Sint occaecat cupidatat non. 1989 — Proident sunt in culpa qui officia deserunt mollit anim. 1996 — Id est laborum curabitur pretium. 1998 — Tincidunt lacus nulla gravida. 2002 — Orci a odio nullam varius turpis. 2007 — Et commodo pharetra est eros bibendum elit nec luctus magna. 2012 — Felis sollicitudin mauris integer. 2018 — In mauris eu nibh euismod gravida. 2020 — Lorem ipsum dolor sit amet consectetur adipiscing elit sed do. 2022 — Eiusmod tempor incididunt ut labore et dolore magna.',
           },
         ],
       },
@@ -460,12 +460,12 @@ export const chapters: ChapterData[] = [
           {
             kind: 'text',
             content:
-              'This digital edition was assembled from public writings, recorded interviews, and excerpts of speeches delivered between 1964 and 2018. The editorial voice has been kept light; where brackets appear, they mark minor clarifications added for reading flow. Photographs are placeholder compositions pending permissions from the gmp archive in Hamburg. Design and engineering by the editors. With thanks to the staff of the Academy for Architectural Culture, and to Volkwin Marg.',
+              'Aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip. Ex ea commodo consequat duis aute irure dolor in reprehenderit in voluptate velit esse. Cillum dolore eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt in. Culpa qui officia deserunt mollit anim id est laborum curabitur pretium tincidunt lacus nulla. Gravida orci a odio nullam varius turpis et commodo pharetra est eros bibendum elit. Nec luctus magna felis.',
           },
           {
             kind: 'text',
             content:
-              'Typeset in EB Garamond and Inter. The timeline to your right is an instrument of navigation — drag it, click a year, or step back from the page entirely. The book will wait for you.',
+              'Sollicitudin mauris integer in mauris eu nibh euismod gravida lorem. Ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore. Et dolore magna aliqua.',
           },
         ],
       },
