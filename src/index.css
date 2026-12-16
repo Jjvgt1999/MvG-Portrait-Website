@@ -701,8 +701,8 @@ html[data-chapter-bg='dust'] .current-chapter-indicator .cci-title {
  * Scene sections now carry their own opaque surface backgrounds for the
  * scrollable content area. This layer remains as the viewport-level
  * fallback/surface pipeline for first paint and debug instrumentation.
- * Colors and split-position come from :root (inherited); this element
- * holds no own vars.
+ * Colors and split-position are written by the engine directly on this
+ * element (not on :root, which would restyle the whole document).
  * ================================================================== */
 #surface-bg {
   position: fixed;

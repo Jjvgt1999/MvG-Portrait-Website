@@ -20,7 +20,7 @@ import { easeInOutQuart } from './easing';
 import { TimelineEngine } from './timeline/timeline-engine';
 import type { TimelineRefs } from './timeline/timeline-engine';
 import { DebugLayer } from './debug-layer';
-import { rootCSS, rootAttrs } from './root-state';
+import { rootCSS, rootAttrs, setScopedVar } from './root-state';
 import { DESKTOP_TIMELINE_MIN_WIDTH } from './breakpoints';
 import { measureGeometry, measureScenes, markBoundaryScenes, mergeConsecutiveSameSurface, computeSurfaceGroups, recomputeStableIntervals, recomputeSurfaceGroupIntervals } from './layout-measurements';
 import { watchViewport, getViewportH, getViewportW, currentMaxScrollY } from './viewport';
@@ -139,7 +139,6 @@ export class ScrollEngine {
    *  writes surface colors + viewport-scale boundary position on it
    *  every rAF tick. Sole target of surface-color updates. */
   private surfaceBgEl: HTMLElement | null = null;
-  private lastSurfaceVars: Record<string, string> = {};
   private scrubJustEnded = false;
   /** Open programmatic handle for the active scrub session. Null when not scrubbing. */
   private activeScrubProg: { id: number; end: (cancelled?: boolean) => void } | null = null;
@@ -258,13 +257,9 @@ export class ScrollEngine {
     this.debugLayer = new DebugLayer(this, params.content);
 
     // Initial CSS vars (before first tick)
-    rootCSS.setViewportH(this.state.viewportH);
     rootCSS.setScrollY(0);
-    rootCSS.setPlayhead(0);
-    rootCSS.setZoomScale(1);
     rootCSS.setTimelineWidth(TIMELINE_WIDTH_COLLAPSED);
     rootCSS.setLabelOpacity(0);
-    rootCSS.setLabelScale(1);
     rootAttrs.setZoomMode('idle');
     rootAttrs.setTimelineMode('collapsed');
     rootAttrs.setScrollDirection('idle');
@@ -276,14 +271,12 @@ export class ScrollEngine {
     // correct before the engine tick runs.
     const paperBg = SURFACE_COLORS['paper'];
     if (this.surfaceBgEl) {
-      // Surface vars live on :root so both Layer 1 (#surface-bg) and
-      // Layer 3 (#surface-shield) inherit the same engine-written
-      // values. surfaceBgEl presence still gates init (signals DOM-ref
-      // caching completed).
-      const surfaceStyle = document.documentElement.style;
-      surfaceStyle.setProperty('--surface-top', paperBg);
-      surfaceStyle.setProperty('--surface-bottom', paperBg);
-      surfaceStyle.setProperty('--surface-boundary-px', '0px');
+      // Surface vars live on #surface-bg itself (its ::before/::after are
+      // the only consumers). Writing them on :root would invalidate style
+      // for the whole document on every frame.
+      setScopedVar(this.surfaceBgEl, '--surface-top', paperBg);
+      setScopedVar(this.surfaceBgEl, '--surface-bottom', paperBg);
+      setScopedVar(this.surfaceBgEl, '--surface-boundary-px', '0px');
     }
     rootAttrs.setPastHero(false);
     rootAttrs.setTimelineReveal(false);
@@ -362,7 +355,6 @@ export class ScrollEngine {
     this.viewportUnwatch = watchViewport((next, kind) => {
       this.state.viewportH = next.h;
       this.state.viewportW = next.w;
-      rootCSS.setViewportH(next.h);
       this.updateTimelineReveal();
       if (kind === 'layout') {
         this.invalidateMeasure('resize');
@@ -875,12 +867,11 @@ export class ScrollEngine {
     this.zoomController.advancePhases();
 
     // 4. Write CSS vars
+    // (--playhead, --zoom-scale, --label-scale, --viewport-h were written
+    // here before but have no CSS consumer; dropped.)
     rootCSS.setScrollY(this.state.rawScrollY);
-    rootCSS.setPlayhead(this.playheadSpring.get());
-    rootCSS.setZoomScale(this.zoomScaleSpring.get());
     rootCSS.setTimelineWidth(this.timelineWidthSpring.get());
     rootCSS.setLabelOpacity(this.labelOpacitySpring.get());
-    rootCSS.setLabelScale(this.labelScaleSpring.get());
     this.state.zoomScale = this.zoomScaleSpring.get();
 
     // 5. Surface layer — exactly once per animation frame.
@@ -1038,9 +1029,8 @@ export class ScrollEngine {
    * Surface layer update — sole surface-color pipeline.
    *
    * Writes --surface-top, --surface-bottom, --surface-boundary-px on
-   * `document.documentElement` every rAF tick. Both Layer 1
-   * (#surface-bg) and Layer 3 (#surface-shield) inherit these vars —
-   * single source of truth, no twin data path. The mobile header sits
+   * `#surface-bg` (change-guarded) every rAF tick. #surface-shield is
+   * disabled, so #surface-bg is the only consumer. The mobile header sits
    * above with mix-blend-mode: difference and picks up its UI color
    * from whichever layer is visible at the header zone automatically.
    *
@@ -1110,18 +1100,19 @@ export class ScrollEngine {
     this.headerDebugSnapshot.topSurface = topSurface;
     this.headerDebugSnapshot.bottomSurface = bottomSurface;
 
-    // Publish — change-guarded, single target element
-    const surfaceVars: Record<string, string> = {
-      '--surface-top': SURFACE_COLORS[topSurface],
-      '--surface-bottom': SURFACE_COLORS[bottomSurface],
-      '--surface-boundary-px': boundaryPx + 'px',
-    };
-    const surfaceStyle = document.documentElement.style;
-    for (const [k, v] of Object.entries(surfaceVars)) {
-      if (this.lastSurfaceVars[k] !== v) {
-        surfaceStyle.setProperty(k, v);
-        this.lastSurfaceVars[k] = v;
-      }
+    // Publish — change-guarded, scoped to #surface-bg (sole consumer).
+    // The debug hairlines (Shift+D) read --surface-boundary-px too, so
+    // mirror it there only while debug is on.
+    const boundaryValue = boundaryPx + 'px';
+    setScopedVar(this.surfaceBgEl, '--surface-top', SURFACE_COLORS[topSurface]);
+    setScopedVar(this.surfaceBgEl, '--surface-bottom', SURFACE_COLORS[bottomSurface]);
+    setScopedVar(this.surfaceBgEl, '--surface-boundary-px', boundaryValue);
+    if (this.state.debug) {
+      setScopedVar(
+        document.querySelector<HTMLElement>('.debug-header-hairlines'),
+        '--surface-boundary-px',
+        boundaryValue
+      );
     }
   }
 

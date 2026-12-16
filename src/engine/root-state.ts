@@ -6,27 +6,62 @@ import type { ZoomMode, TimelineMode } from './types';
  */
 const root = () => document.documentElement;
 
+/**
+ * Element-scoped CSS custom properties.
+ *
+ * Writing a custom property on <html> invalidates style for the whole
+ * document, because every element inherits it. Doing that on every rAF
+ * tick during scroll made style recalculation the dominant per-frame
+ * cost (measured 2026-12-16: ~9 s of recalc in a 10-swipe run at 6x CPU
+ * throttle, ~30 fps). Each variable is therefore written only on the
+ * element whose subtree consumes it, and only when its value changes.
+ */
+const lastVarValues = new WeakMap<HTMLElement, Map<string, string>>();
+
+export function setScopedVar(
+  el: HTMLElement | null,
+  name: string,
+  value: string
+): void {
+  if (!el) return;
+  let values = lastVarValues.get(el);
+  if (!values) {
+    values = new Map();
+    lastVarValues.set(el, values);
+  }
+  if (values.get(name) === value) return;
+  values.set(name, value);
+  el.style.setProperty(name, value);
+}
+
+/** Consumers: `.hero-polaroid` (parallax). */
+let heroPolaroidEl: HTMLElement | null = null;
+/** Consumers: `.timeline-nav` and its descendants (width, label opacity). */
+let timelineNavEl: HTMLElement | null = null;
+
+const heroPolaroid = (): HTMLElement | null => {
+  if (!heroPolaroidEl || !heroPolaroidEl.isConnected) {
+    heroPolaroidEl = document.querySelector<HTMLElement>('.hero-polaroid');
+  }
+  return heroPolaroidEl;
+};
+
+const timelineNav = (): HTMLElement | null => {
+  if (!timelineNavEl || !timelineNavEl.isConnected) {
+    timelineNavEl = document.querySelector<HTMLElement>('.timeline-nav');
+  }
+  return timelineNavEl;
+};
+
 export const rootCSS = {
   setScrollY: (y: number): void => {
-    root().style.setProperty('--scroll-y', y.toString());
-  },
-  setPlayhead: (p: number): void => {
-    root().style.setProperty('--playhead', p.toFixed(4));
-  },
-  setZoomScale: (s: number): void => {
-    root().style.setProperty('--zoom-scale', s.toFixed(4));
+    setScopedVar(heroPolaroid(), '--scroll-y', y.toString());
   },
   setTimelineWidth: (w: number): void => {
-    root().style.setProperty('--timeline-width-px', w.toFixed(1));
+    setScopedVar(timelineNav(), '--timeline-width-px', w.toFixed(1));
   },
   setLabelOpacity: (o: number): void => {
-    root().style.setProperty('--label-opacity', o.toFixed(3));
-  },
-  setLabelScale: (s: number): void => {
-    root().style.setProperty('--label-scale', s.toFixed(3));
-  },
-  setViewportH: (h: number): void => {
-    root().style.setProperty('--viewport-h', `${h}px`);
+    setScopedVar(timelineNav(), '--label-opacity', o.toFixed(3));
   },
 };
 
