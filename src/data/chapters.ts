@@ -104,7 +104,7 @@ export const chapters: ChapterData[] = [
     id: 'origins',
     label: '1935–1965',
     title: 'Herkunft',
-    intro: 'Eine Kindheit, die von der Geschichte beendet wurde, und ein Weg, der danach begann.',
+    intro: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod tempor.',
     pages: [
       {
         id: 'riga',
@@ -134,7 +134,7 @@ export const chapters: ChapterData[] = [
     id: 'simplicity',
     label: '1965–1974',
     title: 'Einfachheit',
-    intro: 'Zwei junge Architekten, ein Flughafen und eine Idee, aufs Wesentliche reduziert.',
+    intro: 'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi.',
     pages: [
       {
         id: 'tegel-competition',
@@ -154,7 +154,7 @@ export const chapters: ChapterData[] = [
     id: 'structural-order',
     label: '1990–1996',
     title: 'Strukturelle Ordnung',
-    intro: 'Konstruktion als Gestalt: nach dem Mauerfall eine Halle aus Glas und Stahl.',
+    intro: 'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum.',
     pages: [
       {
         id: 'leipzig',
@@ -174,7 +174,7 @@ export const chapters: ChapterData[] = [
     id: 'diversity-unity',
     label: '1996–2006',
     title: 'Vielfalt in der Einheit',
-    intro: 'Viele Bauten, viele Orte, eine erkennbare Handschrift.',
+    intro: 'Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia.',
     pages: [
       {
         id: 'berlin-hauptbahnhof',
@@ -194,7 +194,7 @@ export const chapters: ChapterData[] = [
     id: 'distinctiveness',
     label: '2000–2015',
     title: 'Unverwechselbarkeit',
-    intro: 'Orte mit eigener Identität, weit entfernt von den Anfängen.',
+    intro: 'Curabitur pretium tincidunt lacus, nulla gravida orci a odio nullam.',
     pages: [
       {
         id: 'china-arrival',
@@ -214,7 +214,7 @@ export const chapters: ChapterData[] = [
     id: 'dialogue',
     label: '1965–2022',
     title: 'Dialog',
-    intro: 'Entwerfen als Gespräch: mit dem Partner, mit den Bauherren, mit dem Team.',
+    intro: 'Sollicitudin mauris integer in mauris eu nibh euismod gravida lorem.',
     pages: [
       {
         id: 'designing-in-dialogue',
@@ -234,7 +234,7 @@ export const chapters: ChapterData[] = [
     id: 'teacher',
     label: '1974–2022',
     title: 'Der Lehrer',
-    intro: 'Weitergeben, was er gelernt hatte, an Studierende und an eine neue Generation.',
+    intro: 'Pharetra est eros bibendum elit nec luctus magna felis sollicitudin.',
     pages: [
       {
         id: 'professor',
@@ -254,7 +254,7 @@ export const chapters: ChapterData[] = [
     id: 'what-remains',
     label: 'Heute',
     title: 'Was bleibt',
-    intro: 'Ein Büro, das seine Haltung weiterträgt.',
+    intro: 'Integer in mauris eu nibh euismod gravida, lorem ipsum dolor sit amet.',
     pages: [
       {
         id: 'gmp-today',
