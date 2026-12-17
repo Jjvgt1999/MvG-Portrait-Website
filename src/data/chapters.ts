@@ -56,11 +56,16 @@ const Q = '"Orci a odio nullam varius turpis et commodo pharetra est eros bibend
 
 const text = (i: number): Paragraph => ({ kind: 'text', content: L[i % L.length] });
 const quote = (attribution?: string): Paragraph => ({ kind: 'pullquote', content: Q, attribution });
-const polaroid = (label: string, alt: string, rotation: number): Paragraph => ({
+const polaroid = (
+  label: string,
+  alt: string,
+  rotation: number,
+  caption = 'Ut enim ad minim veniam quis nostrud exercitation ullamco.',
+): Paragraph => ({
   kind: 'polaroid',
   src: `https://placehold.co/800x1000/f5f1e8/1a1a1a?text=${encodeURIComponent(label).replace(/%20/g, '+')}`,
   alt,
-  caption: 'Ut enim ad minim veniam quis nostrud exercitation ullamco.',
+  caption,
   width: 800,
   height: 1000,
   rotation,
@@ -100,21 +105,89 @@ export const chapters: ChapterData[] = [
   },
 
   // ---------- PROLOGUE: HERKUNFT, STUDIUM, GRÜNDUNG ----------
+  // Texte Riga, Pfarrhaus, Hamburg: Porträtfassung nach der Biografie
+  // (Kap. „Kindheit in Riga“ S. 22 ff., „Anthroposophische Rettung“ S. 31 ff.).
+  // Seitenangaben je Absatz in den Kommentaren. Studium und Partnerschaft
+  // bleiben Platzhalter, bis die Buchseiten ab S. 46 vorliegen.
   {
     id: 'origins',
     label: '1935–1965',
     title: 'Herkunft',
-    intro: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do eiusmod tempor.',
+    intro: 'Vom Ostseestrand bei Riga in ein Pfarrhaus der Lüneburger Heide: ein Anfang aus Brüchen.',
     pages: [
       {
         id: 'riga',
         title: 'Riga',
-        paragraphs: [text(2), polaroid('Riga 1938', 'Elternhaus der Familie von Gerkan in Riga', -1.5), text(3)],
+        paragraphs: [
+          // S. 22 ff.: Fotoalbum, Geburt 3.1.1935, Eltern, Vater Siemens-Ingenieur aus Moskau
+          {
+            kind: 'text',
+            content:
+              'Ein paar Schwarz-Weiß-Fotos mit gezacktem Rand, kaum größer als Briefmarken. Ein junges Paar am Ostseestrand bei Jurmala, ein Baby, Sommer. Viel mehr ist Meinhard von Gerkan von seiner frühen Kindheit nicht geblieben. Er kommt am 3. Januar 1935 in Riga zur Welt, einziges Kind von Arved und Dagmar von Gerkan. Der Vater, Ingenieur bei Siemens, war zwei Jahre zuvor aus Moskau gekommen, zurück zu den baltischen Wurzeln der Familie.',
+          },
+          polaroid(
+            'Jurmala',
+            'Familienfoto der von Gerkans am Strand von Jurmala',
+            -1.5,
+            'Aus dem kleinen Lederalbum: Sommer am Strand von Jurmala.',
+          ),
+          // S. 22 ff.: „die ambrosischste Zeit“, Meer und Hafen, Umsiedlung 1939 (rund 52.000 Menschen, Warthegau)
+          // Posen als nächste Station: Inhaltsverzeichnis S. 26 und S. 31
+          {
+            kind: 'text',
+            content:
+              'Das Leben ist einfach, das Meer liegt vor der Tür. Gerkan nennt diese Jahre später „die ambrosischste Zeit“ seiner Jugend. Meer und Hafen lassen ihn nie wieder los: Er wird an der Elbe leben, mit Blick auf den Containerhafen, und an der Ostsee segeln. Doch die Idylle trügt. Im Herbst 1939 werden die Baltendeutschen „ins Reich“ umgesiedelt, rund 52.000 Menschen allein aus Lettland. Die Familie Gerkan kommt nach Posen. Meinhard ist vier Jahre alt.',
+          },
+        ],
       },
       {
-        id: 'flight',
-        title: 'Flucht und Kriegsjahre',
-        paragraphs: [text(0), fullBleed('Hamburg nach dem Krieg, 1946', 'Hamburg, 1946'), text(1)],
+        id: 'parsonage',
+        title: 'Ein Pfarrhaus in der Heide',
+        paragraphs: [
+          // S. 31 ff.: Vollwaise mit elf, Silberlöffel aus dem Koffer aus Posen, Pflegeeltern Hoppe in Düshorn
+          {
+            kind: 'text',
+            content:
+              'Kurz nach Kriegsende steht er allein da: elf Jahre alt, Vollwaise, ohne Geld, in fremder Umgebung. Silberlöffel aus dem letzten Koffer, der die Flucht aus Posen überstanden hat, tauscht er bei Bauern gegen Milch, Eier und Speck. Dann ein Glücksfall. Pastor Carl-Justus Hoppe und seine Frau Hedwig nehmen den Jungen in ihr Pfarrhaus in Düshorn bei Walsrode auf. Sie werden ihm Vater und Mutter, so redet er sie noch Jahre später in seinen Briefen an.',
+          },
+          fullBleed('Pfarrhaus in Düshorn, Lüneburger Heide', 'Düshorn, Lüneburger Heide'),
+          // S. 31 ff.: Fahrrad nach Walsrode, Kirchenglocke, Gravensteiner, Lolli-Handel
+          {
+            kind: 'text',
+            content:
+              'Paradiesische Zeiten: jeden Tag mit dem Rad zur Schule nach Walsrode, sonntags die Kirchenglocke läuten, Gravensteiner Äpfel im Pfarrgarten. Und schon früh ein Sinn fürs Geschäft. Lollis sind im Dorfladen billiger als in der Stadt, also bietet er sie dem Krämer in Walsrode an, angeblich „direkt in der Fabrik günstig“ besorgt. Glatt gelogen. Der Krämer schlägt trotzdem ein.',
+          },
+        ],
+      },
+      {
+        id: 'hamburg',
+        title: 'Hamburg',
+        paragraphs: [
+          // S. 31 ff.: Hoppes Anthroposophen, Waldorfschule Hamburg, Epochenunterricht, Reisetagebuch 9. Klasse
+          {
+            kind: 'text',
+            content:
+              'Die Hoppes sind Anthroposophen, also schickt der Pflegevater den Jungen auf die Waldorfschule nach Hamburg. Was bleibt, ist der Epochenunterricht: Jedes Fach wird am Stück gelehrt, „wie ein Buch richtig von vorne nach hinten durchgelesen“. Die Dinge aus ihrem Zusammenhang verstehen, nicht aus ihrer Wirkung. Genau so wird er später entwerfen. Im Reisetagebuch der neunten Klasse sitzt der Zeichenstrich schon erstaunlich sicher.',
+          },
+          // S. 31 ff., wörtliches Zitat Gerkan
+          {
+            kind: 'pullquote',
+            content: '„Bauten werden aus ihrer Funktion heraus entwickelt. Nicht von der reinen Wirkung her.“',
+            attribution: 'Meinhard von Gerkan',
+          },
+          // S. 31 ff.: Beleuchter (5 DM), Abitur 1952 an Latein gescheitert, Abendschule, leeres Lateinblatt, Klaus Nickels
+          {
+            kind: 'text',
+            content:
+              'Abends arbeitet er als Beleuchter im Theater, fünf Mark pro Vorstellung. Das Abitur geht schief, ausgerechnet an Latein. Beim zweiten Anlauf an der Abendschule gibt er in Latein ein Blatt ab, auf dem nur sein Name steht, und gleicht mit zwei Einsen in Mathematik und Physik aus. Kalkuliertes Risiko. Sein Schulfreund und späterer Büropartner Klaus Nickels sieht darin schon den Strategen.',
+          },
+          // S. 31 ff.: Europakolleg (120 Stipendiaten, Hälfte Ausland), Otto Schily, Physik/Jura, Gerda, Studienbeginn Herbst 1956 TU Berlin
+          {
+            kind: 'text',
+            content:
+              'Dann drei Jahre der Suche. Im Hamburger Europakolleg kommt die Hälfte der 120 Stipendiaten aus dem Ausland, hier wächst seine Neugier auf fremde Länder und Kulturen. Physik liegt ihm nicht, Jura auch nicht, obwohl sein Zimmernachbar Otto Schily ihn dazu überredet. Dafür lernt er Gerda kennen, die aus der DDR geflohen ist. Im Herbst 1956 beginnt er in Berlin ein Architekturstudium.',
+          },
+        ],
       },
       {
         id: 'braunschweig-studies',
