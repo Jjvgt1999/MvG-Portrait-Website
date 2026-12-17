@@ -68,15 +68,20 @@ export class SettleController {
   private static readonly IDLE_FALLBACK_MS = 150;
   /** Quiet time after the last user scroll event before checking that the
    *  page rests on a valid snap position. */
-  private static readonly ALIGN_CHECK_MS = 110;
+  private static readonly ALIGN_CHECK_MS = 260;
   /** Only rescue small misses; larger offsets mean something else is going
    *  on (zoom, resize) and are left to the browser. */
-  private static readonly ALIGN_MAX_PX = 160;
+  private static readonly ALIGN_MAX_PX = 80;
   private static readonly ALIGN_DURATION_MS = 280;
   private alignTimer: number | null = null;
   private touching = false;
   private touchStartListener: (() => void) | null = null;
   private touchEndListener: (() => void) | null = null;
+  private wheelListener: (() => void) | null = null;
+  /** Timestamp of the last wheel / trackpad event. A trackpad or mouse
+   *  wheel can pause mid-gesture with no touch events; the guard must not
+   *  grab the page then (that was the slight stutter after PR 21). */
+  private lastWheelAt = 0;
   // Reserved for future use: focus-nav gating (Tab suppresses snap behavior)
   // @ts-expect-error — set by key handlers, read by future settle logic
   private focusNavigating = false;
@@ -121,6 +126,11 @@ export class SettleController {
     window.addEventListener('touchstart', this.touchStartListener, { passive: true });
     window.addEventListener('touchend', this.touchEndListener, { passive: true });
     window.addEventListener('touchcancel', this.touchEndListener, { passive: true });
+    this.wheelListener = (): void => {
+      this.lastWheelAt = performance.now();
+      this.scheduleAlignCheck();
+    };
+    window.addEventListener('wheel', this.wheelListener, { passive: true });
   }
 
   destroy(): void {
@@ -144,6 +154,10 @@ export class SettleController {
       window.removeEventListener('touchend', this.touchEndListener);
       window.removeEventListener('touchcancel', this.touchEndListener);
       this.touchEndListener = null;
+    }
+    if (this.wheelListener) {
+      window.removeEventListener('wheel', this.wheelListener);
+      this.wheelListener = null;
     }
     this.clearAlignTimer();
     this.clearIdleFallback();
@@ -233,6 +247,11 @@ export class SettleController {
     if (document.documentElement.dataset.pagingMode === 'custom') return;
     if (this.engine.scrollController.isActive()) return;
 
+    if (performance.now() - this.lastWheelAt < 400) {
+      this.scheduleAlignCheck();
+      return;
+    }
+
     const y = window.scrollY;
     const maxScroll = Math.max(
       0,
@@ -243,6 +262,17 @@ export class SettleController {
     target = Math.max(0, Math.min(target, maxScroll));
     const dist = Math.abs(target - y);
     if (dist < 1.5 || dist > SettleController.ALIGN_MAX_PX) return;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (Math.abs(window.scrollY - y) > 0.5) return; // still moving
+        if (this.touching || this.alignTimer !== null) return;
+        if (this.engine.programmaticScrollSource !== 'none') return;
+        this.glideTo(target as number);
+      })
+    );
+  }
+
+  private glideTo(target: number): void {
 
     // Snap off while we glide, so the browser doesn't fight the tween.
     rootAttrs.setScrubbing(true);
