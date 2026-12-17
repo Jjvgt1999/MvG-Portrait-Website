@@ -191,7 +191,7 @@ export const chapters: ChapterData[] = [
       },
       {
         id: 'braunschweig-studies',
-        title: 'Studium in Braunschweig',
+        title: 'Braunschweig',
         paragraphs: [text(4), polaroid('Braunschweig 1962', 'Von Gerkan an der TU Braunschweig', 2), text(5)],
       },
       {
