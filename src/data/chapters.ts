@@ -96,8 +96,8 @@ export const chapters: ChapterData[] = [
           {
             kind: 'pullquote',
             content:
-              '"Pariatur excepteur sint occaecat cupidatat non proident sunt in. Culpa qui officia deserunt."',
-            attribution: 'Meinhard von Gerkan, 1998',
+              '„Architektur ist, unabhängig davon, wie profan oder anspruchsvoll der Zweck ist, dem sie dient, letztlich die Gesamtheit der durch Menschenhand veränderten Umwelt und damit eine kulturelle Leistung der Menschen.“',
+            attribution: 'Meinhard von Gerkan, 1982',
           },
         ],
       },
