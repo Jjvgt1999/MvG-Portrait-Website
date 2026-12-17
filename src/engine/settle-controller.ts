@@ -9,7 +9,7 @@
  *   4. Animated settle to nearest scene after timeline scrub release.
  */
 
-import { easeOutExpo } from './easing';
+import { easeOutExpo, easeOutQuart } from './easing';
 import { rootAttrs } from './root-state';
 
 export type ProgrammaticScrollSource =
@@ -34,7 +34,12 @@ interface SettleEngine {
    * Raw paging scenes (unmerged). `settleAfterScrub` lands on the nearest
    * paging scene top — not the nearest surface-group boundary.
    */
-  pagingScenes: readonly { top: number; bottom: number }[];
+  pagingScenes: readonly {
+    top: number;
+    bottom: number;
+    stableStart: number;
+    stableEnd: number;
+  }[];
   programmaticScrollSource: ProgrammaticScrollSource;
   beginProgrammatic(source: ProgrammaticScrollSource): {
     id: number;
@@ -61,6 +66,17 @@ export class SettleController {
   private scrollEndSupported: boolean;
   private idleFallbackTimer: number | null = null;
   private static readonly IDLE_FALLBACK_MS = 150;
+  /** Quiet time after the last user scroll event before checking that the
+   *  page rests on a valid snap position. */
+  private static readonly ALIGN_CHECK_MS = 110;
+  /** Only rescue small misses; larger offsets mean something else is going
+   *  on (zoom, resize) and are left to the browser. */
+  private static readonly ALIGN_MAX_PX = 160;
+  private static readonly ALIGN_DURATION_MS = 280;
+  private alignTimer: number | null = null;
+  private touching = false;
+  private touchStartListener: (() => void) | null = null;
+  private touchEndListener: (() => void) | null = null;
   // Reserved for future use: focus-nav gating (Tab suppresses snap behavior)
   // @ts-expect-error — set by key handlers, read by future settle logic
   private focusNavigating = false;
@@ -93,6 +109,18 @@ export class SettleController {
     };
     window.addEventListener('keydown', this.keyDownListener);
     window.addEventListener('keyup', this.keyUpListener);
+
+    this.touchStartListener = (): void => {
+      this.touching = true;
+      this.clearAlignTimer();
+    };
+    this.touchEndListener = (): void => {
+      this.touching = false;
+      this.scheduleAlignCheck();
+    };
+    window.addEventListener('touchstart', this.touchStartListener, { passive: true });
+    window.addEventListener('touchend', this.touchEndListener, { passive: true });
+    window.addEventListener('touchcancel', this.touchEndListener, { passive: true });
   }
 
   destroy(): void {
@@ -108,6 +136,16 @@ export class SettleController {
       window.removeEventListener('keyup', this.keyUpListener);
       this.keyUpListener = null;
     }
+    if (this.touchStartListener) {
+      window.removeEventListener('touchstart', this.touchStartListener);
+      this.touchStartListener = null;
+    }
+    if (this.touchEndListener) {
+      window.removeEventListener('touchend', this.touchEndListener);
+      window.removeEventListener('touchcancel', this.touchEndListener);
+      this.touchEndListener = null;
+    }
+    this.clearAlignTimer();
     this.clearIdleFallback();
     this.engine.state.settleState = 'idle';
     this.suppressNextScrollEnd = false;
@@ -137,6 +175,91 @@ export class SettleController {
     if (!this.scrollEndSupported) {
       this.resetIdleFallback();
     }
+
+    this.scheduleAlignCheck();
+  }
+
+  // =========================================================================
+  // Snap-rest guard
+  //
+  // iOS/iPadOS Safari sometimes ends a momentum scroll a few dozen px short
+  // of the snap position, typically when the toolbar collapses during the
+  // fling (seen on the first scroll from the hero, 2026-12-17). WebKit then
+  // corrects it only on its next style change, as one hard jump. This guard
+  // notices the bad rest position shortly after scrolling stops and glides
+  // to the nearest valid position instead.
+  // =========================================================================
+
+  private scheduleAlignCheck(): void {
+    this.clearAlignTimer();
+    if (this.touching) return;
+    this.alignTimer = window.setTimeout(() => {
+      this.alignTimer = null;
+      this.checkAlignment();
+    }, SettleController.ALIGN_CHECK_MS);
+  }
+
+  private clearAlignTimer(): void {
+    if (this.alignTimer !== null) {
+      clearTimeout(this.alignTimer);
+      this.alignTimer = null;
+    }
+  }
+
+  /** Nearest scroll position at which CSS snap would let the page rest. */
+  private nearestRestY(y: number): number | null {
+    let best: number | null = null;
+    let bestDist = Infinity;
+    for (const s of this.engine.pagingScenes) {
+      // Inside a long scene's free reading range — a valid rest.
+      if (y >= s.stableStart - 1 && y <= s.stableEnd + 1) return y;
+      for (const c of [s.stableStart, s.stableEnd]) {
+        const d = Math.abs(c - y);
+        if (d < bestDist) {
+          bestDist = d;
+          best = c;
+        }
+      }
+    }
+    return best;
+  }
+
+  private checkAlignment(): void {
+    if (this.touching) return;
+    if (this.engine.programmaticScrollSource !== 'none') return;
+    if (this.engine.state.zoomMode !== 'idle') return;
+    if (this.engine.state.scrubbing) return;
+    if (this.engine.state.prefersReducedMotion) return;
+    if (document.documentElement.dataset.pagingMode === 'custom') return;
+    if (this.engine.scrollController.isActive()) return;
+
+    const y = window.scrollY;
+    const maxScroll = Math.max(
+      0,
+      document.documentElement.scrollHeight - this.engine.state.viewportH
+    );
+    let target = this.nearestRestY(y);
+    if (target === null) return;
+    target = Math.max(0, Math.min(target, maxScroll));
+    const dist = Math.abs(target - y);
+    if (dist < 1.5 || dist > SettleController.ALIGN_MAX_PX) return;
+
+    // Snap off while we glide, so the browser doesn't fight the tween.
+    rootAttrs.setScrubbing(true);
+    this.engine.state.settleState = 'settling';
+    const prog = this.engine.beginProgrammatic('settle');
+    this.suppressNextScrollEnd = true;
+    this.engine.scrollController
+      .scrollToY(target, SettleController.ALIGN_DURATION_MS, easeOutQuart)
+      .then((completed) => {
+        prog.end(!completed);
+        if (this.engine.state.settleState === 'settling') {
+          this.engine.state.settleState = 'idle';
+        }
+        if (!completed) this.suppressNextScrollEnd = false;
+        if (!this.engine.state.scrubbing) rootAttrs.setScrubbing(false);
+      });
+    this.engine.kick();
   }
 
   // =========================================================================
