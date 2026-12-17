@@ -360,7 +360,10 @@ export class ScrollEngine {
         this.invalidateMeasure('resize');
         return;
       }
-      // kind === 'chrome'
+      // kind === 'chrome' — Safari toolbar moving. Native snap mis-lands
+      // while the viewport height changes, so hand the landing to the
+      // settle controller (snap off until things are still again).
+      this.settleController?.onChromeResize();
       if (
         this.programmaticScrollSource !== 'none' ||
         this.gestureController?.isActive()
