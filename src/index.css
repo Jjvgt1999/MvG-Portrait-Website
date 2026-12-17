@@ -105,7 +105,8 @@
   html[data-zoom-mode='entering'],
   html[data-zoom-mode='zoomed'],
   html[data-zoom-mode='exiting'],
-  html[data-scrubbing='true'] {
+  html[data-scrubbing='true'],
+  html[data-viewport-resizing='true'] {
     scroll-snap-type: none;
   }
   @media (prefers-reduced-motion: reduce) {

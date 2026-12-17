@@ -107,6 +107,10 @@ export const rootAttrs = {
     if (v) root().dataset.scrubbing = 'true';
     else delete root().dataset.scrubbing;
   },
+  setViewportResizing: (v: boolean): void => {
+    if (v) root().dataset.viewportResizing = 'true';
+    else delete root().dataset.viewportResizing;
+  },
   setNavigationTransition: (kind: string | null): void => {
     if (kind) root().dataset.navigationTransition = kind;
     else delete root().dataset.navigationTransition;

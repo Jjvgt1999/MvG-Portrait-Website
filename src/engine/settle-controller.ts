@@ -82,6 +82,11 @@ export class SettleController {
    *  wheel can pause mid-gesture with no touch events; the guard must not
    *  grab the page then (that was the slight stutter after PR 21). */
   private lastWheelAt = 0;
+  /** Last user scroll event, for the toolbar (chrome-resize) landing. */
+  private lastUserScrollAt = 0;
+  private chromeTimer: number | null = null;
+  private chromeActive = false;
+  private static readonly CHROME_QUIET_MS = 220;
   // Reserved for future use: focus-nav gating (Tab suppresses snap behavior)
   // @ts-expect-error — set by key handlers, read by future settle logic
   private focusNavigating = false;
@@ -160,6 +165,14 @@ export class SettleController {
       this.wheelListener = null;
     }
     this.clearAlignTimer();
+    if (this.chromeTimer !== null) {
+      clearTimeout(this.chromeTimer);
+      this.chromeTimer = null;
+    }
+    if (this.chromeActive) {
+      this.chromeActive = false;
+      rootAttrs.setViewportResizing(false);
+    }
     this.clearIdleFallback();
     this.engine.state.settleState = 'idle';
     this.suppressNextScrollEnd = false;
@@ -178,6 +191,7 @@ export class SettleController {
   onScroll(): void {
     // Programmatic scroll → ignore for direction tracking
     if (this.engine.programmaticScrollSource !== 'none') return;
+    this.lastUserScrollAt = performance.now();
 
     // Direction freeze
     if (this.engine.state.settleState !== 'settling') {
@@ -203,6 +217,72 @@ export class SettleController {
   // notices the bad rest position shortly after scrolling stops and glides
   // to the nearest valid position instead.
   // =========================================================================
+
+  // =========================================================================
+  // Safari toolbar (chrome resize)
+  //
+  // When Safari's tab/address bar collapses or expands, the viewport height
+  // changes mid-scroll. WebKit's CSS snap then lands short or re-snaps with
+  // a hard jump (Jonathan, 2026-12-17: problems appear exactly when the bar
+  // moves). Like the reference site, snapping is switched off while the
+  // viewport is changing; once finger, scroll and toolbar are all still, we
+  // glide to the nearest snap position ourselves and switch snap back on.
+  // =========================================================================
+
+  onChromeResize(): void {
+    if (this.engine.state.prefersReducedMotion) return;
+    if (this.engine.state.zoomMode !== 'idle') return;
+    if (this.engine.state.scrubbing) return;
+    if (document.documentElement.dataset.pagingMode === 'custom') return;
+    if (!this.chromeActive) {
+      this.chromeActive = true;
+      rootAttrs.setViewportResizing(true);
+    }
+    this.armChromeTimer(SettleController.CHROME_QUIET_MS);
+  }
+
+  private armChromeTimer(ms: number): void {
+    if (this.chromeTimer !== null) clearTimeout(this.chromeTimer);
+    this.chromeTimer = window.setTimeout(() => {
+      this.chromeTimer = null;
+      this.finishChromeResize();
+    }, ms);
+  }
+
+  private finishChromeResize(): void {
+    if (!this.chromeActive) return;
+    const sinceScroll = performance.now() - this.lastUserScrollAt;
+    const sinceWheel = performance.now() - this.lastWheelAt;
+    if (
+      this.touching ||
+      sinceScroll < 150 ||
+      sinceWheel < 300 ||
+      this.engine.programmaticScrollSource !== 'none'
+    ) {
+      this.armChromeTimer(120);
+      return;
+    }
+    const y = window.scrollY;
+    const maxScroll = Math.max(
+      0,
+      document.documentElement.scrollHeight - this.engine.state.viewportH
+    );
+    let target = this.nearestRestY(y);
+    const done = (): void => {
+      this.chromeActive = false;
+      rootAttrs.setViewportResizing(false);
+    };
+    if (target === null) {
+      done();
+      return;
+    }
+    target = Math.max(0, Math.min(target, maxScroll));
+    if (Math.abs(target - y) < 1.5) {
+      done();
+      return;
+    }
+    this.glideTo(target, done);
+  }
 
   private scheduleAlignCheck(): void {
     this.clearAlignTimer();
@@ -240,6 +320,7 @@ export class SettleController {
 
   private checkAlignment(): void {
     if (this.touching) return;
+    if (this.chromeActive) return;
     if (this.engine.programmaticScrollSource !== 'none') return;
     if (this.engine.state.zoomMode !== 'idle') return;
     if (this.engine.state.scrubbing) return;
@@ -272,7 +353,7 @@ export class SettleController {
     );
   }
 
-  private glideTo(target: number): void {
+  private glideTo(target: number, after?: () => void): void {
 
     // Snap off while we glide, so the browser doesn't fight the tween.
     rootAttrs.setScrubbing(true);
@@ -288,6 +369,7 @@ export class SettleController {
         }
         if (!completed) this.suppressNextScrollEnd = false;
         if (!this.engine.state.scrubbing) rootAttrs.setScrubbing(false);
+        after?.();
       });
     this.engine.kick();
   }
