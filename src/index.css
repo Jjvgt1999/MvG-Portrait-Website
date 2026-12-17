@@ -195,13 +195,13 @@ html[data-reduced-motion='true'] .zoom-content {
   box-shadow: none;
 }
 
-html[data-scroll-direction='up'] .hero-polaroid,
-html[data-scroll-direction='down'] .hero-polaroid {
-  will-change: transform;
-}
-
-html[data-scroll-direction='idle'] .hero-polaroid {
-  will-change: auto;
+/* Static will-change: toggling it via an <html> attribute when scrolling
+   stopped restyled the root, which made iOS Safari re-run snap selection
+   and jump (2026-12-17). Mobile has no parallax, so none there. */
+@media (min-width: 768px) {
+  .hero-polaroid {
+    will-change: transform;
+  }
 }
 
 @media (max-width: 767px) {

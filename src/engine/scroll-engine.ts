@@ -1156,7 +1156,6 @@ export class ScrollEngine {
     const dir: 'up' | 'down' = delta > 0 ? 'down' : 'up';
     if (dir !== this.state.scrollDirection) {
       this.state.scrollDirection = dir;
-      rootAttrs.setScrollDirection(dir);
     }
     // Reset idle timer
     if (this.scrollIdleTimeoutId !== null) {
@@ -1164,7 +1163,6 @@ export class ScrollEngine {
     }
     this.scrollIdleTimeoutId = window.setTimeout(() => {
       this.state.scrollDirection = 'idle';
-      rootAttrs.setScrollDirection('idle');
       this.scrollIdleTimeoutId = null;
     }, SCROLL_IDLE_MS);
 
